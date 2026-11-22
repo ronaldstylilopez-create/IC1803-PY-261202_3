@@ -10,3 +10,11 @@ class Ladron:
     #R: n/a
     def movimiento(self,laberinto,posicion_jugador):
         pass
+
+class Patrullero(Ladron):
+    #E: posicion, direccion("<", ">", "⌃" o "v")
+    #S: n/a
+    #R: n/a
+    def __init__(self, posicion,direccion):
+        super().__init__(self, posicion)
+        self.direccion = direccion
