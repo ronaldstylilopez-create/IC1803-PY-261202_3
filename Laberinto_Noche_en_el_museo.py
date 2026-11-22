@@ -54,3 +54,39 @@ class Vigilante(Ladron):
     #R: n/a
     def __init__(self, posicion):
         super().__init__(posicion)
+
+    #E: posicion, posicion_jugador
+    #S: n/a
+    #R: n/a
+    def movimiento(self,laberinto,posicion_jugador):
+        obstaculos = ["#","A","B","C","D","E","F","G","H","I"]
+        if self.posicion[0] == posicion_jugador[0]:
+            no_hay_obstaculos = True
+            if posicion_jugador[1] > self.posicion[1]:
+                for col in range(self.posicion[1] + 1, posicion_jugador[1]):
+                    if laberinto[self.posicion[0]][col] in obstaculos:
+                        no_hay_obstaculos = False
+                if no_hay_obstaculos:
+                    self.posicion[1] += 1
+            else:
+                for col in range(self.posicion[1]-1, posicion_jugador[1], -1):
+                    if laberinto[self.posicion[0]][col] in obstaculos:
+                        no_hay_obstaculos = False
+                if no_hay_obstaculos:
+                    self.posicion[1] -= 1
+
+        elif self.posicion[1] == posicion_jugador[1]:
+            no_hay_obstaculos = True
+            if posicion_jugador[0] > self.posicion[0]:
+                for fil in range(self.posicion[0]+1, posicion_jugador[0]):
+                    if laberinto[fil][self.posicion[1]] in obstaculos:
+                        no_hay_obstaculos = False
+                if no_hay_obstaculos:
+                    self.posicion[0] += 1
+            else:
+                for fil in range(self.posicion[0]-1, posicion_jugador[0],-1):
+                    if laberinto[fil][self.posicion[1]] in obstaculos:
+                        no_hay_obstaculos = False
+                if no_hay_obstaculos:
+                    self.posicion[0] -= 1
+    
