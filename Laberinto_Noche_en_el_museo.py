@@ -18,3 +18,32 @@ class Patrullero(Ladron):
     def __init__(self, posicion,direccion):
         super().__init__(self, posicion)
         self.direccion = direccion
+
+    #E: laberinto,poscion_jugador
+    #S: actualiza la posicion o su direccion
+    #R: n/a
+    def movimiento(self,laberinto,poscion_jugador):
+        obstaculos = ["#","A","B","C","D","E","F","G","H","I"]
+        if self.direccion == "<":
+            if laberinto[self.posicion[0]][self.posicion[1]-1] in obstaculos:
+                self.direccion = ">"
+            else:
+                self.posicion[1] -= 1
+
+        elif self.direccion == ">":
+            if laberinto[self.posicion[0]][self.posicion[1]+1] in obstaculos:
+                self.direccion = "<"
+            else:
+                self.posicion[1] += 1
+
+        elif self.direccion == "⌃":
+            if laberinto[self.posicion[0]-1][self.posicion[1]] in obstaculos:
+                self.direccion = "v"
+            else:
+                self.posicion[0] -= 1
+
+        elif self.direccion == "v":
+            if laberinto[self.posicion[0]+1][self.posicion[1]] in obstaculos:
+                self.direccion = "⌃"
+            else:
+                self.posicion[0] += 1
