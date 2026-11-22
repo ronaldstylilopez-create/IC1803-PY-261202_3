@@ -16,7 +16,7 @@ class Patrullero(Ladron):
     #S: n/a
     #R: n/a
     def __init__(self, posicion,direccion):
-        super().__init__(self, posicion)
+        super().__init__(posicion)
         self.direccion = direccion
 
     #E: laberinto,poscion_jugador
@@ -47,3 +47,10 @@ class Patrullero(Ladron):
                 self.direccion = "⌃"
             else:
                 self.posicion[0] += 1
+
+class Vigilante(Ladron):
+    #E: posicion
+    #S: n/a
+    #R: n/a
+    def __init__(self, posicion):
+        super().__init__(posicion)
