@@ -89,4 +89,10 @@ class Vigilante(Ladron):
                         no_hay_obstaculos = False
                 if no_hay_obstaculos:
                     self.posicion[0] -= 1
-    
+
+class Errante(Ladron):
+    #E: posicion
+    #S: n/a
+    #R: n/a
+    def __init__(self, posicion):
+        super().__init__(posicion)
