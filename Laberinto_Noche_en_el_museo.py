@@ -126,6 +126,7 @@ class Laberinto():
     #R: n/a
     def cargar_mapa(self,nombre_archivo):
         self.matriz = [] #evitamos posible error
+        matriz = []
         with open(nombre_archivo,"r") as archivo:
             linea = archivo.readline().strip()
             encabezado = linea.split(";")
@@ -137,7 +138,16 @@ class Laberinto():
                 fila = []
                 for i in lineas.strip():
                     fila += [i]
-                self.matriz += [fila]
+                matriz += [fila]
+            if self.matriz_rectangular(matriz):
+                if self.matriz_bordes(matriz):
+                    if self.validar_simbolos(matriz):
+                        if self.validar_pieza(matriz):
+                            if self.validar_boveda_jugador(matriz):
+                                if self.validar_vitrina_llaves(matriz):
+                                    self.guardar_matriz(matriz)
+            else:
+                print("Error: el nivel no cumple con los requisitos")
     #E: n/a
     #S: valor booleano, True si es una matriz rectangular, False sino
     #R: n/a
