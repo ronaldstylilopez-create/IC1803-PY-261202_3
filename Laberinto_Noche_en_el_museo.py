@@ -102,7 +102,7 @@ class Errante(Ladron):
 
     #E: laberinto, posicion_jugador
     #S: actualiza los movimeintos del objeto Errante
-    #R:
+    #R: n/a
     def movimiento(self, laberinto, posicion_jugador):
         obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v","O","X"]
         posible_movimiento = [[self.posicion[0]-1,self.posicion[1]],[self.posicion[0]+1,self.posicion[1]],[self.posicion[0],self.posicion[1]-1],[self.posicion[0],self.posicion[1]+1]]
@@ -111,3 +111,10 @@ class Errante(Ladron):
             if laberinto[i[0]][i[1]] not in obstaculos:
                 movimientos_libres += [i]
         self.posicion = random.choice(movimientos_libres)
+
+class Laberinto():
+    #E: n/a
+    #S: n/a atributo matriz es una lista
+    #R: n/a
+    def __init__(self):
+        self.matriz = []
