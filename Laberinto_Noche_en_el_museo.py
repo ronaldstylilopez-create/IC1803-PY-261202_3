@@ -144,9 +144,10 @@ class Laberinto():
             if len(i) != len(self.matriz[0]):
                 return False
         return True
+    
     #E: n/a
     #S: valor booleano, True si esta bordeado, False si falta una pared
-    #R:
+    #R: n/a
     def matriz_bordes(self):
         for fil in range(len(self.matriz)):
             for col in range(len(self.matriz[0])):
@@ -157,3 +158,20 @@ class Laberinto():
                     if self.matriz[fil][col] != "#":
                         return False
         return True
+    
+    #E: n/a
+    #S: valor booleano, True si solo hay un jugador y una boveda, False si hay demas
+    #R: n/a
+    def validar_boveda_jugador(self):
+        jugador = 0
+        boveda = 0
+        for fila in self.matriz:
+            for elem in fila:
+                if elem == "J":
+                    jugador += 1
+                elif elem == "S":
+                    boveda += 1
+        if boveda == 1 and jugador == 1:
+            return True
+        else:
+            return False
