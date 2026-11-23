@@ -131,6 +131,8 @@ class Laberinto():
             encabezado = linea.split(";")
             self.titulo = encabezado[0]
             self.limite_movimientos = int(encabezado[1])
+            if not isinstance (encabezado,int):
+                return "Error: limite de movimiento debe ser un numeroe entero"
             for lineas in archivo:
                 fila = []
                 for i in lineas.strip():
@@ -175,3 +177,29 @@ class Laberinto():
             return True
         else:
             return False
+    #E: n/a
+    #S: retorna False si encuentra una llave repetida o que una vitrina no tenga su llave
+    #R:
+    def validar_vitrina_llaves(self):
+        puerta1 = ["A","B","C","D","E","F","G","H","I"]
+        llaves1 = ["1","2","3","4","5","6","7","8","9"]
+        res1 = []
+        res2 = []
+        for fila in self.matriz:
+            for elem in fila:
+                for n in puerta1:
+                    if elem == n:
+                        res1+= [elem]
+                for n in llaves1:
+                    if elem == n:
+                        res2+= [elem]
+        #se encarga de comprobar que no existan llaves repetidas
+        for i in range(len(res2)):
+            for n in range(i+1, len(res2)):
+                if res2[i] == res2[n]:
+                    return False
+        #se encarga de que cada vitrina tenga su llave
+        for i in range(len(puerta1)):
+            if puerta1[i] in res1 and llaves1[i] not in res1:
+                return False
+        return True
