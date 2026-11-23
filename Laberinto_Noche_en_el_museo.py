@@ -144,3 +144,16 @@ class Laberinto():
             if len(i) != len(self.matriz[0]):
                 return False
         return True
+    #E: n/a
+    #S: valor booleano, True si esta bordeado, False si falta una pared
+    #R:
+    def matriz_bordes(self):
+        for fil in range(len(self.matriz)):
+            for col in range(len(self.matriz[0])):
+                if fil == 0 or fil == len(self.matriz)-1:
+                    if self.matriz[fil][col] != "#":
+                        return False
+                if col == 0 or col == len(self.matriz[0])-1:
+                    if self.matriz[fil][col] != "#":
+                        return False
+        return True
