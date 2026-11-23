@@ -148,36 +148,36 @@ class Laberinto():
                                     self.guardar_matriz(matriz)
             else:
                 print("Error: el nivel no cumple con los requisitos")
-    #E: n/a
+    #E: matriz
     #S: valor booleano, True si es una matriz rectangular, False sino
     #R: n/a
-    def matriz_rectangular(self):
-        for i in self.matriz:
-            if len(i) != len(self.matriz[0]):
+    def matriz_rectangular(self,matriz):
+        for i in matriz:
+            if len(i) != len(matriz[0]):
                 return False
         return True
     
-    #E: n/a
+    #E: matriz
     #S: valor booleano, True si esta bordeado, False si falta una pared
     #R: n/a
-    def matriz_bordes(self):
-        for fil in range(len(self.matriz)):
-            for col in range(len(self.matriz[0])):
-                if fil == 0 or fil == len(self.matriz)-1:
-                    if self.matriz[fil][col] != "#":
+    def matriz_bordes(self,matriz):
+        for fil in range(len(matriz)):
+            for col in range(len(matriz[0])):
+                if fil == 0 or fil == len(matriz)-1:
+                    if matriz[fil][col] != "#":
                         return False
-                if col == 0 or col == len(self.matriz[0])-1:
-                    if self.matriz[fil][col] != "#":
+                if col == 0 or col == len(matriz[0])-1:
+                    if matriz[fil][col] != "#":
                         return False
         return True
     
-    #E: n/a
+    #E: matriz
     #S: valor booleano, True si solo hay un jugador y una boveda, False si hay demas
     #R: n/a
-    def validar_boveda_jugador(self):
+    def validar_boveda_jugador(self,matriz):
         jugador = 0
         boveda = 0
-        for fila in self.matriz:
+        for fila in matriz:
             for elem in fila:
                 if elem == "J":
                     jugador += 1
@@ -187,15 +187,15 @@ class Laberinto():
             return True
         else:
             return False
-    #E: n/a
+    #E: matriz
     #S: retorna False si encuentra una llave repetida o que una vitrina no tenga su llave
     #R:
-    def validar_vitrina_llaves(self):
+    def validar_vitrina_llaves(self,matriz):
         puerta1 = ["A","B","C","D","E","F","G","H","I"]
         llaves1 = ["1","2","3","4","5","6","7","8","9"]
         res1 = []
         res2 = []
-        for fila in self.matriz:
+        for fila in matriz:
             for elem in fila:
                 for n in puerta1:
                     if elem == n:
@@ -214,23 +214,32 @@ class Laberinto():
                 return False
         return True
     
-    #E: n/a
+    #E: matriz
     #S: True si encuentra al menos una pieza, False sino
     #R: n/a
-    def validar_pieza(self):
-        for fila in self.matriz:
+    def validar_pieza(self,matriz):
+        for fila in matriz:
             for elem in fila:
                 if elem == "*":
                     return True
         return False
 
-    #E: n/a
+    #E: matriz
     #S: retorna False si un elemento de la matriz no pertenece a la lista, True caso contrario
     #R: n/a
-    def validar_simbolos(self):
+    def validar_simbolos(self,matriz):
         simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "4", "5","6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "T", ">", "<", "^", "v", "O", "X"]
-        for fila in self.matriz:
+        for fila in matriz:
             for elem in fila:
                 if elem not in simbolos:
                     return False
         return True
+
+    #E: matriz
+    #S: n/a, guarda el mapa en el atributo matriz
+    #R: matriz debe ser una lista
+    def guardar_matriz(self, matriz):
+        if isinstance(matriz,list):
+            self.matriz = matriz
+        else:
+            print("Error: no es una matriz")
