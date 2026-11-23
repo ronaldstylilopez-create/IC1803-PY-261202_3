@@ -243,3 +243,10 @@ class Laberinto():
             self.matriz = matriz
         else:
             print("Error: no es una matriz")
+
+    #E: fila, columna
+    #S: retorna la posicion indicada en la matriz
+    #R: n/a
+    def consultar_celda(self,fila,columna):
+        #return self.matriz[posicion[0]][posicion[1]]
+        return self.matriz[fila][columna] # de momento queda asi, no se el posible uso que tenga
