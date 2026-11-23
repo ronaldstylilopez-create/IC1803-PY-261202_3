@@ -108,7 +108,7 @@ class Errante(Ladron):
         posible_movimiento = [[self.posicion[0]-1,self.posicion[1]],[self.posicion[0]+1,self.posicion[1]],[self.posicion[0],self.posicion[1]-1],[self.posicion[0],self.posicion[1]+1]]
         movimientos_libres = []
         for i in posible_movimiento:
-            if laberinto[i[0]][i[1]] not in obstaculos:
+            if laberinto[i[0]][i[1]] not in obstaculos and i != posicion_jugador:
                 movimientos_libres += [i]
         self.posicion = random.choice(movimientos_libres)
 
@@ -118,3 +118,21 @@ class Laberinto():
     #R: n/a
     def __init__(self):
         self.matriz = []
+        self.titulo = ""
+        self.limite_movimientos = 0
+    
+    #E:
+    #S:
+    #R:
+    def cargar_mapa(self,nombre_archivo):
+        self.matriz = [] #evitamos posible error
+        with open(nombre_archivo,"r") as archivo:
+            linea = archivo.readline().strip()
+            encabezado = linea.split(";")
+            self.titulo = encabezado[0]
+            self.limite_movimientos = int(encabezado[1])
+            for lineas in archivo:
+                fila = []
+                for i in lineas.strip():
+                    fila += [i]
+                self.matriz += [fila]
