@@ -203,6 +203,7 @@ class Laberinto():
             if puerta1[i] in res1 and llaves1[i] not in res1:
                 return False
         return True
+    
     #E: n/a
     #S: True si encuentra al menos una pieza, False sino
     #R: n/a
@@ -212,3 +213,14 @@ class Laberinto():
                 if elem == "*":
                     return True
         return False
+
+    #E: n/a
+    #S: retorna False si un elemento de la matriz no pertenece a la lista, True caso contrario
+    #R: n/a
+    def validar_simbolos(self):
+        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "4", "5","6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "T", ">", "<", "^", "v", "O", "X"]
+        for fila in self.matriz:
+            for elem in fila:
+                if elem not in simbolos:
+                    return False
+        return True
