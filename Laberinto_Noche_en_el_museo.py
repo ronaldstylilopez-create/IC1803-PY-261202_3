@@ -203,3 +203,12 @@ class Laberinto():
             if puerta1[i] in res1 and llaves1[i] not in res1:
                 return False
         return True
+    #E: n/a
+    #S: True si encuentra al menos una pieza, False sino
+    #R: n/a
+    def validar_pieza(self):
+        for fila in self.matriz:
+            for elem in fila:
+                if elem == "*":
+                    return True
+        return False
