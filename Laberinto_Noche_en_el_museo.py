@@ -121,9 +121,9 @@ class Laberinto():
         self.titulo = ""
         self.limite_movimientos = 0
     
-    #E:
-    #S:
-    #R:
+    #E: nombre_archivo
+    #S: n/a actualiza los datos del objeto de Laberinto
+    #R: n/a
     def cargar_mapa(self,nombre_archivo):
         self.matriz = [] #evitamos posible error
         with open(nombre_archivo,"r") as archivo:
@@ -136,3 +136,11 @@ class Laberinto():
                 for i in lineas.strip():
                     fila += [i]
                 self.matriz += [fila]
+    #E: n/a
+    #S: valor booleano, True si es una matriz rectangular, False sino
+    #R: n/a
+    def matriz_rectangular(self):
+        for i in self.matriz:
+            if len(i) != len(self.matriz[0]):
+                return False
+        return True
