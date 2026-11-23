@@ -1,3 +1,4 @@
+import random
 class Ladron:
     #E: posicion = [fila,columna]
     #S: n/a
@@ -56,9 +57,10 @@ class Vigilante(Ladron):
         super().__init__(posicion)
 
     #E: posicion, posicion_jugador
-    #S: n/a
+    #S: actualiza los movimientos de los objetoos Vigilante
     #R: n/a
     def movimiento(self,laberinto,posicion_jugador):
+        #si hay otro ladron en medio debo contarlo como obstaculo?
         obstaculos = ["#","A","B","C","D","E","F","G","H","I"]
         if self.posicion[0] == posicion_jugador[0]:
             no_hay_obstaculos = True
@@ -96,3 +98,15 @@ class Errante(Ladron):
     #R: n/a
     def __init__(self, posicion):
         super().__init__(posicion)
+
+    #E: laberinto, posicion_jugador
+    #S: actualiza los movimeintos del objeto Errante
+    #R:
+    def movimiento(self, laberinto, posicion_jugador):
+        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v"]
+        posible_movimiento = [[self.posicion[0]-1,self.posicion[1]],[self.posicion[0]+1,self.posicion[1]],[self.posicion[0],self.posicion[1]-1],[self.posicion[0],self.posicion[1]+1]]
+        movimientos_libres = []
+        for i in posible_movimiento:
+            if laberinto[i[0]][i[1]] not in obstaculos:
+                movimientos_libres += [i]
+        self.posicion = random.choice(movimientos_libres)
