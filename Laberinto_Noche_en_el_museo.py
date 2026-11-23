@@ -24,7 +24,8 @@ class Patrullero(Ladron):
     #S: actualiza la posicion o su direccion
     #R: n/a
     def movimiento(self,laberinto,poscion_jugador):
-        obstaculos = ["#","A","B","C","D","E","F","G","H","I"]
+        #debo incluir la S como obstaculo?
+        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v","O","X"]
         if self.direccion == "<":
             if laberinto[self.posicion[0]][self.posicion[1]-1] in obstaculos:
                 self.direccion = ">"
@@ -103,7 +104,7 @@ class Errante(Ladron):
     #S: actualiza los movimeintos del objeto Errante
     #R:
     def movimiento(self, laberinto, posicion_jugador):
-        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v"]
+        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v","O","X"]
         posible_movimiento = [[self.posicion[0]-1,self.posicion[1]],[self.posicion[0]+1,self.posicion[1]],[self.posicion[0],self.posicion[1]-1],[self.posicion[0],self.posicion[1]+1]]
         movimientos_libres = []
         for i in posible_movimiento:
