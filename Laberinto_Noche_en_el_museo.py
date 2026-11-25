@@ -125,35 +125,93 @@ class Laberinto():
     #S: n/a actualiza los datos del objeto de Laberinto
     #R: n/a
     def cargar_mapa(self,nombre_archivo):
+        if not isinstance(nombre_archivo,str):
+            return False
+        
         self.matriz = [] #evitamos posible error
-        matriz = []
-        with open(nombre_archivo,"r") as archivo:
-            linea = archivo.readline().strip()
-            encabezado = linea.split(";")
-            self.titulo = encabezado[0]
-            self.limite_movimientos = int(encabezado[1])
-            if not isinstance (encabezado,int):
-                return "Error: limite de movimiento debe ser un numeroe entero"
-            for lineas in archivo:
-                fila = []
-                for i in lineas.strip():
-                    fila += [i]
-                matriz += [fila]
-            if self.matriz_rectangular(matriz):
-                if self.matriz_bordes(matriz):
-                    if self.validar_simbolos(matriz):
-                        if self.validar_pieza(matriz):
-                            if self.validar_boveda_jugador(matriz):
-                                if self.validar_vitrina_llaves(matriz):
-                                    self.guardar_matriz(matriz)
-            else:
-                print("Error: el nivel no cumple con los requisitos")
+        try:
+            with open(nombre_archivo,"r", encoding="utf-8") as archivo:
+                #leer la cabecera
+                linea = archivo.readline().strip()
+                encabezado = linea.split(";")
+
+                if len(encabezado) != 2:
+                    print("Error: encabezado no cumple con los requisitos")
+                    return False
+                    
+                self.titulo = encabezado[0]
+                texto_limite = encabezado[1]
+                # Validar que el límite no esté vacío.
+                if texto_limite == "":
+                    print("Error: el límite de movimiento no puede estar vacío")
+                    return False
+
+                for caracter in texto_limite:
+                    if caracter not in "0123456789":
+                        print("Error: el límite de movimiento debe ser un número entero")
+                        return False
+
+                self.limite_movimientos = int(texto_limite)
+
+                if self.limite_movimientos <= 0:
+                    print("Error: el limite debe ser mayor a cero")
+                    return False
+
+                matriz = []
+
+                for linea in archivo:
+                    fila = []
+                    for caracter in linea.strip():
+                        fila.append(caracter)
+                    if fila != []:
+                        matriz.append(fila)
+
+                if self.matriz_rectangular(matriz) == False:
+                    print("Error: la matriz no es rectangular")
+                    return False
+
+                if self.matriz_bordes(matriz) == False:
+                    print("Error: la matriz no esta bordeada")
+                    return False
+
+                if self.validar_simbolos(matriz) == False:
+                    print("Error: la matriz contiene símbolos no válidos")
+                    return False
+
+                if self.validar_pieza(matriz) == False:
+                    print("Error: la matriz no cumple con los requisitos de la pieza")
+                    return False
+
+                if self.validar_boveda_jugador(matriz) == False:
+                    print("Error: la matriz no cumple con los requisitos de boveda y jugador")
+                    return False
+
+                if self.validar_vitrina_llaves(matriz) == False:    
+                    print("Error: la matriz no cumple con los requisitos de vitrinas y llaves")
+                    return False
+
+                self.guardar_matriz(matriz)
+
+                return True
+        except FileNotFoundError:
+            print("Error: el archivo no existe")
+            return False
     #E: matriz
     #S: valor booleano, True si es una matriz rectangular, False sino
     #R: n/a
     def matriz_rectangular(self,matriz):
-        for i in matriz:
-            if len(i) != len(matriz[0]):
+        if not isinstance(matriz,list):
+            return False
+        if matriz == []:
+            return False
+        if not isinstance(matriz[0], list):#verifica que la primera fila sea una lista
+            return False
+        if matriz[0] == []:#verifica que la primera fila no este vacia
+            return False
+        for i in range(len(matriz)):
+            if not isinstance(matriz[i], list):#verifica que cada fila sea una lista
+                return False
+            if len(matriz[i]) != len(matriz[0]):
                 return False
         return True
     
@@ -161,20 +219,34 @@ class Laberinto():
     #S: valor booleano, True si esta bordeado, False si falta una pared
     #R: n/a
     def matriz_bordes(self,matriz):
-        for fil in range(len(matriz)):
-            for col in range(len(matriz[0])):
-                if fil == 0 or fil == len(matriz)-1:
-                    if matriz[fil][col] != "#":
-                        return False
-                if col == 0 or col == len(matriz[0])-1:
-                    if matriz[fil][col] != "#":
-                        return False
+        if self.matriz_rectangular(matriz) == False:#verifica que la matriz sea rectangular
+            return False
+        
+        ultima_fila = len(matriz)-1
+        ultima_columna = len(matriz[0])-1
+
+        for j in range(len(matriz[0])):#verifica que la primera y ultima fila sean "#"
+            if matriz[0][j] != "#":
+                return False
+            if matriz[ultima_fila][j] != "#":
+                return False
+            
+        for i in range(len(matriz)):#verifica que la primera y ultima columna sean "#"
+            if matriz[i][0] != "#":
+                return False
+            if matriz[i][ultima_columna] != "#":
+                return False
+
         return True
     
     #E: matriz
     #S: valor booleano, True si solo hay un jugador y una boveda, False si hay demas
-    #R: n/a
+    #R: La matriz debe ser una lista rectangular no vacía
     def validar_boveda_jugador(self,matriz):
+
+        if not self.matriz_rectangular(matriz):#verifica que la matriz sea rectangular
+            return False
+        
         jugador = 0
         boveda = 0
         for fila in matriz:
@@ -189,35 +261,38 @@ class Laberinto():
             return False
     #E: matriz
     #S: retorna False si encuentra una llave repetida o que una vitrina no tenga su llave
-    #R:
+    #R: La matriz debe ser una lista rectangular no vacía
     def validar_vitrina_llaves(self,matriz):
-        puerta1 = ["A","B","C","D","E","F","G","H","I"]
-        llaves1 = ["1","2","3","4","5","6","7","8","9"]
+        if not self.matriz_rectangular(matriz):
+            return False
+        puerta1 = ["A","B","C"]
+        llaves1 = ["1","2","3"]
         res1 = []
         res2 = []
         for fila in matriz:
             for elem in fila:
-                for n in puerta1:
-                    if elem == n:
+                    if elem in puerta1:
                         res1+= [elem]
-                for n in llaves1:
-                    if elem == n:
+                    if elem in llaves1:
                         res2+= [elem]
         #se encarga de comprobar que no existan llaves repetidas
         for i in range(len(res2)):
-            for n in range(i+1, len(res2)):
-                if res2[i] == res2[n]:
+            for j in range(i+1, len(res2)):
+                if res2[i] == res2[j]:
                     return False
         #se encarga de que cada vitrina tenga su llave
         for i in range(len(puerta1)):
-            if puerta1[i] in res1 and llaves1[i] not in res1:
+            if puerta1[i] in res1 and llaves1[i] not in res2:
                 return False
         return True
     
     #E: matriz
     #S: True si encuentra al menos una pieza, False sino
-    #R: n/a
+    #R: La matriz debe ser una lista rectangular no vacía
     def validar_pieza(self,matriz):
+        if not self.matriz_rectangular(matriz):
+            return False
+        
         for fila in matriz:
             for elem in fila:
                 if elem == "*":
@@ -226,9 +301,13 @@ class Laberinto():
 
     #E: matriz
     #S: retorna False si un elemento de la matriz no pertenece a la lista, True caso contrario
-    #R: n/a
+    #R: La matriz debe ser una lista rectangular no vacía
     def validar_simbolos(self,matriz):
-        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "4", "5","6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "T", ">", "<", "^", "v", "O", "X"]
+        
+        if not self.matriz_rectangular(matriz):
+            return False
+        
+        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "A", "B", "C", "E", "T", ">", "<", "^", "v", "O", "X"]
         for fila in matriz:
             for elem in fila:
                 if elem not in simbolos:
@@ -239,14 +318,26 @@ class Laberinto():
     #S: n/a, guarda el mapa en el atributo matriz
     #R: matriz debe ser una lista
     def guardar_matriz(self, matriz):
-        if isinstance(matriz,list):
-            self.matriz = matriz
-        else:
-            print("Error: no es una matriz")
+        if self.matriz_rectangular(matriz) == False:
+            return False
+        
+        self.matriz = matriz
+
+        return True
+
 
     #E: fila, columna
     #S: retorna la posicion indicada en la matriz
-    #R: n/a
+    #R: La matriz debe ser una lista rectangular no vacía
     def consultar_celda(self,fila,columna):
+        if not isinstance(fila,int) or not isinstance(columna,int):
+            return False
+        
+        if self.matriz_rectangular(self.matriz) == False:
+            return False
+
+        if fila < 0 or fila >= len(self.matriz) or columna < 0 or columna >= len(self.matriz[0]):#verifica que la fila y columna esten dentro de los limites de la matriz
+            return False
+    
         #return self.matriz[posicion[0]][posicion[1]]
         return self.matriz[fila][columna] # de momento queda asi, no se el posible uso que tenga
