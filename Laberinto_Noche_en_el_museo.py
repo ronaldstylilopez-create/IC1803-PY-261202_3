@@ -55,16 +55,25 @@ class Ladron:
             return False
         return True #paso las 3 pruebas
 
+
+
+    #E: laberinto, fila y columna d ela celda destino
+    #S: True si el patrullero no puede entrar en esa celsa, False si puede
+    #R: laberinto debe ser un Laberinto
+    def esta_bloqueado(self, laberinto, fila, col): 
+        if not isinstance(laberinto, Laberinto): #validamos que de verdad sea un Laberinto
+            return True #no avanza
+        if laberinto.es_pared(fila, col): #hay una pared?
+            return True
+        if laberinto.es_vitrina_cerrada(fila, col): #hay una vitrina cerrada?
+            return True
+        if laberinto.es_boveda(fila, col): #es la bovedad?
+            return True
+        if laberinto.hay_ladron_en(fila, col): #hay otro ladron?
+            return True
+        return False #ninguna de las cuatro, puede avanzar
     
     
-
-
-
-
-
-
-
-
 
 
 
@@ -101,21 +110,7 @@ class Patrullero(Ladron): #hereda de ladron, ya tiene posicion, simbolo y mover_
                 self.simbolo = Patrullero.SIMBOLOS[i] #lo guardamos, asi se dibuja para el otro lado
 
 
-    #E: laberinto, fila y columna d ela celda destino
-    #S: True si el patrullero no puede entrar en esa celsa, False si puede
-    #R: laberinto debe ser un Laberinto
-    def esta_bloqueado(self, laberinto, fila, col): 
-        if not isinstance(laberinto, Laberinto): #validamos que de verdad sea un Laberinto
-            return True #no avanza
-        if laberinto.es_pared(fila, col): #hay una pared?
-            return True
-        if laberinto.es_vitrina_cerrada(fila, col): #hay una vitrina cerrada?
-            return True
-        if laberinto.es_boveda(fila, col): #es la bovedad?
-            return True
-        if laberinto.hay_ladron_en(fila, col): #hay otro ladron?
-            return True
-        return False #ninguna de las cuatro, puede avanzar
+
 
 
     #E: laberinto y posicion_jugador
@@ -239,23 +234,42 @@ class Vigilante(Ladron): #hereda de Ladron, tiene posiciion, simbolo, mover_a y 
     
 
 class Errante(Ladron):
-    #E: posicion
-    #S: n/a
-    #R: n/a
-    def __init__(self, posicion):
-        super().__init__(posicion)
+    SIMBOLOS = "X" # atributo de clase, símbolo "X" crea un Errante
+    COLOR = "orange" # atributo de clase, se dibuja en naranja
+    CAMBIOS_FILA = [-1, 1, 0, 0] # cuánto cambia la fila para, arriba, abajo, izquierda, derecha
+    CAMBIOS_COL = [0, 0, -1, 1]  # cuánto cambia la columna para, arriba, abajo, izquierda, derecha
 
-    #E: laberinto, posicion_jugador
-    #S: actualiza los movimeintos del objeto Errante
-    #R: n/a
-    def movimiento(self, laberinto, posicion_jugador):
-        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v","O","X"]
-        posible_movimiento = [[self.posicion[0]-1,self.posicion[1]],[self.posicion[0]+1,self.posicion[1]],[self.posicion[0],self.posicion[1]-1],[self.posicion[0],self.posicion[1]+1]]
-        movimientos_libres = []
-        for i in posible_movimiento:
-            if laberinto[i[0]][i[1]] not in obstaculos and i != posicion_jugador:
-                movimientos_libres += [i]
-        self.posicion = random.choice(movimientos_libres)
+    #E: posicion [fila, columna] y simbolo = "X"
+    #S: es el constructor, crea el errante
+    #R: las mismas que Ladron
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo) # Ladron guarda posicion y simbolo
+
+    #E: laberinto
+    #S: lista con las celdas vecinas libres, cada una como [fila, columna], puede quedar vacía
+    #R: laberinto debe ser un Laberinto
+    def celdas_libres(self, laberinto):
+        libres = [] # aquí iremos guardando las celdas que sirven
+        if not isinstance(laberinto, Laberinto): # validamos la entrada
+            return libres # entrada inválida, devolvemos la lista vacía
+        for i in range(len(Errante.CAMBIOS_FILA)): # recorremos las 4 direcciones
+            fila = self.posicion[0] + Errante.CAMBIOS_FILA[i] # fila de la celda vecina
+            col = self.posicion[1] + Errante.CAMBIOS_COL[i] # columna de la celda vecina
+            if not self.esta_bloqueado(laberinto, fila, col): # puede entrar a esa celda?
+                libres += [[fila, col]] # si, la agregamos a la lista (una lista dentro de la lista)
+        return libres # devolvemos todas las que quedaron libres
+
+    #E: laberinto y posicion_jugador
+    #S: [fila, col] de una celda vecina libre elegida al azar, o la propia si no hay ninguna libre
+    #R: laberinto debe ser un Laberinto
+    def proximo_movimiento(self, laberinto, posicion_jugador):
+        if not isinstance(laberinto, Laberinto): # validamos la entrada
+            return [self.posicion[0], self.posicion[1]] # entrada invalida, se queda donde está
+        libres = self.celdas_libres(laberinto) # pedimos la lista de celdas vecinas libres
+        if libres == []:                     
+            return [self.posicion[0], self.posicion[1]] # se queda en su lugar
+        elegida = random.choice(libres) # elegimos una celda al azar de la lista
+        return [elegida[0], elegida[1]] # devolvemos una copia de la celda elegida
 
 class Laberinto():
     VITRINAS = "ABCDFGHI" #Atributo de clase, la letras de las vitrinas
