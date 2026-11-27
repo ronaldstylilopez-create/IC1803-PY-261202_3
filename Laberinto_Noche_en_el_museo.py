@@ -42,6 +42,20 @@ class Ladron:
             return False
         self.posicion = [destino[0], destino[1]] #guardamos la nueva posicion (la copia)
         return True #avisamos que si se movio
+
+    #E: valor, es cualquier dato
+    #S: true si valor es una lista de dos enteros [fila, columna], false si no
+    #R: ninguna
+    def posicion_valida(self, valor):
+        if not isinstance(valor, list):
+            return False
+        if len(valor) != 2:
+            return False
+        if not isinstance(valor[0], int) or not isinstance(valor[1], int):
+            return False
+        return True #paso las 3 pruebas
+
+    
     
 
 
@@ -151,65 +165,78 @@ class Patrullero(Ladron): #hereda de ladron, ya tiene posicion, simbolo y mover_
             else:
                 self.posicion[0] += 1
 
-class Vigilante(Ladron):
-    #E: posicion
-    #S: n/a
-    #R: n/a
-    def __init__(self, posicion):
-        super().__init__(posicion)
+class Vigilante(Ladron): #hereda de Ladron, tiene posiciion, simbolo, mover_a y posicion valida
 
-    #E: posicion, posicion_jugador
-    #S: actualiza los movimientos de los objetoos Vigilante
-    #R: n/a
-    def movimiento(self,laberinto,posicion_jugador):
+    SIMBOLO = "O" #atributo de clase, el simbolo del vigilante
+    COLOR = "purple" #atributo de clase, se dibuja de morado
 
-        if not isinstance(posicion_jugador,list) or laberinto == []:#verifica que la posicion del jugador sea una lista y que el laberinto no este vacio
-            return False
-        if not isinstance(self.posicion,list) or len(self.posicion) != 2:#verifica que la posicion del ladron sea una lista y que tenga 2 elementos
-            return False
-        if not isinstance(posicion_jugador,list) or len(posicion_jugador) != 2:#verifica que la posicion del jugador sea una lista y que tenga 2 elementos
-            return False
-        if not isinstance(self.posicion[0], int) or not isinstance(self.posicion[1], int):#verifica que la posicion del ladron sea una lista y que tenga 2 elementos
-            return False
-        if not isinstance(posicion_jugador[0], int) or not isinstance(posicion_jugador[1], int):#verifica que la posicion del jugador sea una lista y que tenga 2 elementos
-            return False
 
-        if not isinstance(laberinto[0],list) or laberinto[0] == []:#verifica que la primera fila del laberinto sea una lista y que no este vacia
+    #E: posicion y simbolo
+    #S: el contructor, cera al vigilante
+    #R: las mismas del Ladron
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo) #ladron guarda la posicion y simbolo, la herencia
+
+
+
+
+    #E: numero (un entero)
+    #S: 1 si es positivo, -1 si es negativo, 0 si es cero
+    #R: numero debe ser un entero
+    def signo(self, numero):
+        if not isinstance(numero, int):          # validamos, debe ser entero
+            return 0                             # entrada inválida, "ninguna dirección"
+        if numero > 0:                           # positivo, hay que avanzar hacia números mayores
+            return 1
+        if numero < 0:                           # negativo, hay que avanzar hacia números menores
+            return -1
+        return 0                                 # cero, ya está en esa línea
+
+
+
+
+    #E: laberinto y posicion_jugador [fila, columna]
+    #S: True si el jugador está en su fila o columna sin pared ni vitrina cerrada en medio
+    #R: laberinto debe ser un Laberinto y posicion_jugador una lista de dos enteros
+    def ve_al_jugador(self, laberinto, posicion_jugador):
+        if not isinstance(laberinto, Laberinto):             # validamos el laberinto
             return False
+        if not self.posicion_valida(posicion_jugador):       # validamos la posición (método heredado de Ladron)
+            return False
+        dif_fila = posicion_jugador[0] - self.posicion[0]    # cuántas filas lo separan del jugador
+        dif_col = posicion_jugador[1] - self.posicion[1]     # cuántas columnas lo separan del jugador
+        if dif_fila != 0 and dif_col != 0:                   # si difieren en fila Y en columna, no están alineados
+            return False                                     # no lo ve
+        if dif_fila == 0 and dif_col == 0:                   # si no difieren en nada, están en la misma celda
+            return False                                     # no hay nada que ver ni a dónde avanzar
+        paso_fila = self.signo(dif_fila)                     # hacia dónde avanzar en fila, -1, 0 o 1
+        paso_col = self.signo(dif_col)                       # hacia dónde avanzar en columna, -1, 0 o 1
+        fila = self.posicion[0] + paso_fila                  # primera celda que hay entre él y el jugador
+        col = self.posicion[1] + paso_col
+        while fila != posicion_jugador[0] or col != posicion_jugador[1]:   # mientras no lleguemos a la celda del jugador
+            if laberinto.es_pared(fila, col):                # una pared tapa la vista
+                return False
+            if laberinto.es_vitrina_cerrada(fila, col):      # una vitrina cerrada también
+                return False
+            fila += paso_fila                                # avanzamos una celda hacia el jugador (fila = fila + paso_fila)
+            col += paso_col
+        return True                                          # llegamos al jugador sin obstáculos, lo ve
 
-        
-       
-        #si hay otro ladron en medio debo contarlo como obstaculo?
-        obstaculos = ["#","A","B","C","D","F","G","H","I"]
-        if self.posicion[0] == posicion_jugador[0]:
-            no_hay_obstaculos = True
-            if posicion_jugador[1] > self.posicion[1]:
-                for col in range(self.posicion[1] + 1, posicion_jugador[1]):
-                    if laberinto[self.posicion[0]][col] in obstaculos:
-                        no_hay_obstaculos = False
-                if no_hay_obstaculos:
-                    self.posicion[1] += 1
-            else:
-                for col in range(self.posicion[1]-1, posicion_jugador[1], -1):
-                    if laberinto[self.posicion[0]][col] in obstaculos:
-                        no_hay_obstaculos = False
-                if no_hay_obstaculos:
-                    self.posicion[1] -= 1
+    #E: laberinto y posicion_jugador [fila, columna]
+    #S: [fila, col] de la celda a la que quiere ir, una celda hacia el jugador si lo ve, o la propia si no
+    #R: laberinto debe ser un Laberinto y posicion_jugador una lista de dos enteros
+    def proximo_movimiento(self, laberinto, posicion_jugador):
+        if not isinstance(laberinto, Laberinto):             # validamos el laberinto
+            return [self.posicion[0], self.posicion[1]]      # entrada inválida, se queda donde está
+        if not self.posicion_valida(posicion_jugador):       # validamos la posición del jugador
+            return [self.posicion[0], self.posicion[1]]
+        if not self.ve_al_jugador(laberinto, posicion_jugador):   #lo ve?
+            return [self.posicion[0], self.posicion[1]]      # no lo ve, se queda quieto
+        fila = self.posicion[0] + self.signo(posicion_jugador[0] - self.posicion[0])   # una celda hacia el jugador en fila
+        col = self.posicion[1] + self.signo(posicion_jugador[1] - self.posicion[1])    # y en columna, una de las dos suma 0
+        return [fila, col] 
 
-        elif self.posicion[1] == posicion_jugador[1]:
-            no_hay_obstaculos = True
-            if posicion_jugador[0] > self.posicion[0]:
-                for fil in range(self.posicion[0]+1, posicion_jugador[0]):
-                    if laberinto[fil][self.posicion[1]] in obstaculos:
-                        no_hay_obstaculos = False
-                if no_hay_obstaculos:
-                    self.posicion[0] += 1
-            else:
-                for fil in range(self.posicion[0]-1, posicion_jugador[0],-1):
-                    if laberinto[fil][self.posicion[1]] in obstaculos:
-                        no_hay_obstaculos = False
-                if no_hay_obstaculos:
-                    self.posicion[0] -= 1
+    
 
 class Errante(Ladron):
     #E: posicion
