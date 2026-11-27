@@ -1,16 +1,60 @@
 import random
 class Ladron:
-    #E: posicion = [fila,columna]
-    #S: n/a
-    #R: n/a
-    def __init__(self,posicion):
-        self.posicion = posicion
+    SIMBOLOS = "" #Atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
+    COLOR = "gray" #Atributo de clase, color con el que se dibujara
+    #E: posicion, [fila, columna] y el simbolo
+    #S: es el contructor, crea el ladron y deja self.valido en True o False
+    #R: posicion debe ser una lista de dos enteros y el simbolo debe ser un str
+    def __init__(self, posicion, simbolo):
+        self.valido = True
+        if not isinstance(posicion, list):#
+            self.valido = False
+            posicion = [0,0] # ponemos una posición de emergencia para que lo demás no falle
+        elif len(posicion) != 2:
+            self.valido = False
+            posicion = [0,0]
+        elif not isinstance(posicion[0], int) or not isinstance(posicion[1], int):  # si fila o columna no son enteros...
+            self.valido = False
+            posicion = [0, 0]
+        if not isinstance(simbolo, str):         # si el símbolo no es str
+            self.valido = False
+            simbolo = ""                         # texto vacío de emergencia
+        self.posicion = [posicion[0], posicion[1]]   # guardamos una copia de la lista, no la del que nos llamó
+        self.simbolo = simbolo                   # guardamos el símbolo (sirve para dibujar al ladrón)
 
-    #E: laberinto, posicion_jugador
-    #S: n/a
-    #R: n/a
-    def movimiento(self,laberinto,posicion_jugador):
-        pass
+
+    #E: laberinto (un objeto laberinto) y la posicion_jugador [fila, columna]
+    #S: una lista [fila, columna] con la celda a la que se quiere ir
+    #R: la base no usa las entradas, cada hijo lo redefine con su propio comportamiento
+    def proximo_movimiento(self, laberinto, posicion_jugador): #la pregunta que se le hace a todos los tipos de ladrones
+        return [self.posicion[0], self.posicion[1]] #devuelve una copia de su posicion: "tipo se queda donde esta"
+
+
+    #E: destino, [fila, columna]
+    #S: True si el ladron cambio de posicion, False si el destino no es valido
+    #R: destino debe ser una lsita de dos enteros
+    def mover_a(self, destino): # ejecuta el movimiento que decidió proximo_movimiento
+        if not isinstance(destino, list):
+            return False
+        if len(destino) != 2:
+            return False
+        if not isinstance(destino[0], int) or not isinstance(destino[1], int):
+            return False
+        self.posicion = [destino[0], destino[1]] #guardamos la nueva posicion (la copia)
+        return True #avisamos que si se movio
+    
+
+
+
+
+
+
+
+
+
+
+
+
 
 class Patrullero(Ladron):
     #E: posicion, direccion("<", ">", "⌃" o "v")
@@ -25,7 +69,7 @@ class Patrullero(Ladron):
     #R: n/a
     def movimiento(self,laberinto,poscion_jugador):
         #debo incluir la S como obstaculo?
-        obstaculos = ["#","A","B","C","D","E","F","G","H","I",">", "<", "^", "v","O","X"]
+        obstaculos = ["#","A","B","C","D","F","G","H","I","S",">", "<", "^", "v","O","X"]
         if self.direccion == "<":
             if laberinto[self.posicion[0]][self.posicion[1]-1] in obstaculos:
                 self.direccion = ">"
@@ -38,7 +82,7 @@ class Patrullero(Ladron):
             else:
                 self.posicion[1] += 1
 
-        elif self.direccion == "⌃":
+        elif self.direccion == "^":
             if laberinto[self.posicion[0]-1][self.posicion[1]] in obstaculos:
                 self.direccion = "v"
             else:
@@ -46,7 +90,7 @@ class Patrullero(Ladron):
 
         elif self.direccion == "v":
             if laberinto[self.posicion[0]+1][self.posicion[1]] in obstaculos:
-                self.direccion = "⌃"
+                self.direccion = "^"
             else:
                 self.posicion[0] += 1
 
@@ -61,8 +105,25 @@ class Vigilante(Ladron):
     #S: actualiza los movimientos de los objetoos Vigilante
     #R: n/a
     def movimiento(self,laberinto,posicion_jugador):
+
+        if not isinstance(posicion_jugador,list) or laberinto == []:#verifica que la posicion del jugador sea una lista y que el laberinto no este vacio
+            return False
+        if not isinstance(self.posicion,list) or len(self.posicion) != 2:#verifica que la posicion del ladron sea una lista y que tenga 2 elementos
+            return False
+        if not isinstance(posicion_jugador,list) or len(posicion_jugador) != 2:#verifica que la posicion del jugador sea una lista y que tenga 2 elementos
+            return False
+        if not isinstance(self.posicion[0], int) or not isinstance(self.posicion[1], int):#verifica que la posicion del ladron sea una lista y que tenga 2 elementos
+            return False
+        if not isinstance(posicion_jugador[0], int) or not isinstance(posicion_jugador[1], int):#verifica que la posicion del jugador sea una lista y que tenga 2 elementos
+            return False
+
+        if not isinstance(laberinto[0],list) or laberinto[0] == []:#verifica que la primera fila del laberinto sea una lista y que no este vacia
+            return False
+
+        
+       
         #si hay otro ladron en medio debo contarlo como obstaculo?
-        obstaculos = ["#","A","B","C","D","E","F","G","H","I"]
+        obstaculos = ["#","A","B","C","D","F","G","H","I"]
         if self.posicion[0] == posicion_jugador[0]:
             no_hay_obstaculos = True
             if posicion_jugador[1] > self.posicion[1]:
@@ -265,8 +326,8 @@ class Laberinto():
     def validar_vitrina_llaves(self,matriz):
         if not self.matriz_rectangular(matriz):
             return False
-        puerta1 = ["A","B","C"]
-        llaves1 = ["1","2","3"]
+        puerta1 = ["A","B","C","D","F","G","H","I"]
+        llaves1 = ["1","2","3","4","5","6","7","8"]
         res1 = []
         res2 = []
         for fila in matriz:
@@ -307,7 +368,7 @@ class Laberinto():
         if not self.matriz_rectangular(matriz):
             return False
         
-        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "A", "B", "C", "E", "T", ">", "<", "^", "v", "O", "X"]
+        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "4", "5", "6", "7", "8", "A", "B", "C", "D", "E", "F", "G", "H", "I", "T", ">", "<", "^", "v", "O", "X"]
         for fila in matriz:
             for elem in fila:
                 if elem not in simbolos:
