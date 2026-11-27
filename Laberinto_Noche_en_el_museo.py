@@ -174,14 +174,18 @@ class Errante(Ladron):
         self.posicion = random.choice(movimientos_libres)
 
 class Laberinto():
+    VITRINAS = "ABCDFGHI" #Atributo de clase, la letras de las vitrinas
     #E: n/a
-    #S: n/a atributo matriz es una lista
+    #S: n/a el constructor, crea el laberinto vacio
     #R: n/a
     def __init__(self):
-        self.matriz = []
-        self.titulo = ""
-        self.limite_movimientos = 0
-    
+        self.matriz = [] #el terreno del mapa lista de listas
+        self.titulo = ""  #nombre del nivel
+        self.limite_movimientos = 0 #límite de movimientos del nivel
+        self.ladrones = [] #lista de objetos Ladron (se llenará al cargar el mapa)
+        self.elementos = [] #lista de objetos Elemento (se llenará al cargar el mapa)
+        self.inicio_jugador = [0, 0] #[fila, columna] donde empieza el jugador
+
     #E: nombre_archivo
     #S: n/a actualiza los datos del objeto de Laberinto
     #R: n/a
@@ -402,3 +406,61 @@ class Laberinto():
     
         #return self.matriz[posicion[0]][posicion[1]]
         return self.matriz[fila][columna] # de momento queda asi, no se el posible uso que tenga
+
+
+
+
+
+
+
+
+    #E: fila y columna (enteros)
+    #S: True si la celda existe dentro de la matriz, False si no
+    #R: fila y columna deben ser enteros; el mapa debe estar cargado
+    def dentro_de_limites(self, fila, col):
+        if not isinstance(fila, int) or not isinstance(col, int):   # validamos las entradas: deben ser enteros
+            return False
+        if self.matriz == []:                    # si no hay mapa cargado, ninguna celda existe
+            return False
+        if fila < 0 or fila >= len(self.matriz):                    # fila negativa o pasada del final
+            return False
+        if col < 0 or col >= len(self.matriz[0]):                   # columna negativa o pasada del final
+            return False
+        return True                              # pasó todas las pruebas: la celda existe
+
+    #E: fila y columna (enteros)
+    #S: True si es pared (o si está fuera del mapa), False si se puede pisar
+    #R: fila y columna deben ser enteros
+    def es_pared(self, fila, col):
+        if not self.dentro_de_limites(fila, col):               # lo que está fuera del mapa cuenta como pared
+            return True                          # nadie puede ir ahí, igual que a una pared
+        return self.matriz[fila][col] == "#"     # compara el símbolo y devuelve True o False
+
+    #E: fila y columna (enteros)
+    #S: True si la celda es la bóveda, False si no
+    #R: fila y columna deben ser enteros
+    def es_boveda(self, fila, col):
+        if not self.dentro_de_limites(fila, col):               # fuera del mapa no hay bóveda
+            return False
+        return self.matriz[fila][col] == "S"     # la bóveda se escribe S en el archivo
+
+    #E: fila y columna (enteros)
+    #S: True si hay una vitrina cerrada en la celda, False si no
+    #R: fila y columna deben ser enteros
+    def es_vitrina_cerrada(self, fila, col):
+        if not self.dentro_de_limites(fila, col):               # fuera del mapa no hay vitrina
+            return False
+        return self.matriz[fila][col] in Laberinto.VITRINAS      # True si la letra está en ABCDFGHI
+
+    #E: fila y columna (enteros)
+    #S: True si algún ladrón está en esa celda, False si no
+    #R: fila y columna deben ser enteros
+    def hay_ladron_en(self, fila, col):
+        if not isinstance(fila, int) or not isinstance(col, int):   # validamos las entradas
+            return False
+        for ladron in self.ladrones:             # recorremos cada ladrón de la lista
+            if ladron.posicion[0] == fila and ladron.posicion[1] == col:   # ¿está en esa fila y columna?
+                return True                      # encontramos uno: respondemos que sí
+        return False                             # ninguno coincidió: no hay ladrón
+
+    
