@@ -56,13 +56,70 @@ class Ladron:
 
 
 
-class Patrullero(Ladron):
-    #E: posicion, direccion("<", ">", "⌃" o "v")
-    #S: n/a
-    #R: n/a
-    def __init__(self, posicion,direccion):
-        super().__init__(posicion)
-        self.direccion = direccion
+class Patrullero(Ladron): #hereda de ladron, ya tiene posicion, simbolo y mover_a
+    SIMBOLOS = "<>^v" # atributo de clase, los 4 simbolos que crean un patrullero
+    COLOR ="red" #atributo de clase, se dibujan en rojo
+    CAMBIOS_FILA = [0,0,-1,1] #cuanto cambia la fila para "<", ">", "^", "v" en ese orden
+    CAMBIOS_COL = [-1,1,0,0] #cuanto cambia la columna para "<", ">", "^", "v"
+
+    #E: posicion [fila, columna] y simbolo, "<", ">", "^", "v"
+    #S: n/a es el contructor, crea el patruyero con su direccion segun el simbolo 
+    #R: la misma que Ladron
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo) #ladron guarda posicion y simbolo (la herencia)
+        self.cambio_fila = 0 #direccion vertical, 0 = no se mueve en vertical
+        self.cambio_col = 0 #direccion horizontal, 0 = no se mueve en horizontal
+        for i in range(len(Patrullero.SIMBOLOS)): #recorremos las 4 posiciones de "<>^v"
+            if Patrullero.SIMBOLOS[i] == simbolo:
+                self.cambio_fila = Patrullero.CAMBIOS_FILA[i] #tomamos el cambio de fila de esa posicion
+                self.cambio_col = Patrullero.CAMBIOS_COL[i] #y el cambio de columna de esa posicion
+
+
+
+    #E: no entra nada
+    #S: el patrullero da la vuelta, invierte la direccion y cambia su simbolo
+    #R: nada
+    def invertir(self):
+        self.cambio_fila = -self.cambio_fila #invierte el signo, si iba +1 ahora seria -1 o viseversa
+        self.cambio_col = -self.cambio_col # igual para columna, si fuera un 0, seguiria igual porque 0 no es positivo ni negativo
+        for i in range(len(Patrullero.SIMBOLOS)): #buscamos el simbolo de la direccion nueva
+            if Patrullero.CAMBIOS_FILA[i] == self.cambio_fila and Patrullero.CAMBIOS_COL[i] == self.cambio_col:
+                self.simbolo = Patrullero.SIMBOLOS[i] #lo guardamos, asi se dibuja para el otro lado
+
+
+    #E: laberinto, fila y columna d ela celda destino
+    #S: True si el patrullero no puede entrar en esa celsa, False si puede
+    #R: laberinto debe ser un Laberinto
+    def esta_bloqueado(self, laberinto, fila, col): 
+        if not isinstance(laberinto, Laberinto): #validamos que de verdad sea un Laberinto
+            return True #no avanza
+        if laberinto.es_pared(fila, col): #hay una pared?
+            return True
+        if laberinto.es_vitrina_cerrada(fila, col): #hay una vitrina cerrada?
+            return True
+        if laberinto.es_boveda(fila, col): #es la bovedad?
+            return True
+        if laberinto.hay_ladron_en(fila, col): #hay otro ladron?
+            return True
+        return False #ninguna de las cuatro, puede avanzar
+
+
+    #E: laberinto y posicion_jugador
+    #S: [fila, columna] de la celda a la que puede ir, la de adelante o no se mueve porque dio la vuelta
+    #R: el laberinto debe ser Laberinto
+    def proximo_movimiento(self, laberinto, posicion_jugador):
+        if not isinstance(laberinto, Laberinto): #validamos la entrada
+            return[self.posicion[0], self.posicion[1]] #entrdada invalida, se queda donde esta
+        fila = self.posicion[0] + self.cambio_fila #fila de la celda de adelante
+        col = self.posicion[1] + self.cambio_col #columna de la celda de adelante
+        if self.esta_bloqueado(laberinto, fila, col):  #no puede ir a esa celda?
+            self.invertir() #da la vuelta
+            return[self.posicion[0],self.posicion[1]] #y se queda en su lugar
+        return [fila, col]
+
+
+
+
 
     #E: laberinto,poscion_jugador
     #S: actualiza la posicion o su direccion
@@ -398,14 +455,10 @@ class Laberinto():
         if not isinstance(fila,int) or not isinstance(columna,int):
             return False
         
-        if self.matriz_rectangular(self.matriz) == False:
+        if not self.dentro_de_limites(fila, columna):
             return False
-
-        if fila < 0 or fila >= len(self.matriz) or columna < 0 or columna >= len(self.matriz[0]):#verifica que la fila y columna esten dentro de los limites de la matriz
-            return False
-    
         #return self.matriz[posicion[0]][posicion[1]]
-        return self.matriz[fila][columna] # de momento queda asi, no se el posible uso que tenga
+        return self.matriz[fila][columna] #sirve para dibujar, devolvemos el simbolo que hay
 
 
 
