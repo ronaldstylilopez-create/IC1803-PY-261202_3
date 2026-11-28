@@ -556,5 +556,202 @@ class Laberinto():
             if ladron.posicion[0] == fila and ladron.posicion[1] == col:   # ¿está en esa fila y columna?
                 return True                      # encontramos uno: respondemos que sí
         return False                             # ninguno coincidió: no hay ladrón
+class Elemento: #clase base, el molde comun de todos los elementos
+    SIMBOLOS = "" #atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
+    COLOR = "gray" #atributo de clase, color con el que se dibuja el elemento
 
-    
+
+
+    #E: posicion [fila, columna] y el simbolo
+    #S: es el constructor, crea el elemento y deja self.valido en true o false
+    #R: posicion debe ser una lista de dos enteros y simbolo debe ser un str
+    def __init__(self, posicion, simbolo): #se ejecuta solo al crear un elemento
+        self.valido = True #empezamos suponiendo que los datos son correctos
+        if not isinstance(posicion, list):
+            self.valido = False #los datos no sirven
+            posicion = [0, 0] #posición de emergencia para que lo demás no falle
+        elif len(posicion) != 2: #si la lista no tiene exactamente 2 elementos
+            self.valido = False
+            posicion = [0, 0]
+        elif not isinstance(posicion[0], int) or not isinstance(posicion[1], int):   # si fila o columna no son enteros...
+            self.valido = False
+            posicion = [0, 0]
+        if not isinstance(simbolo, str): #si el símbolo no es texto
+            self.valido = False
+            simbolo = ""   # texto vacío de emergencia
+        self.posicion = [posicion[0], posicion[1]] #guardamos una copia de la lista, no la del que nos llamó
+        self.simbolo = simbolo 
+
+    #E: jugador
+    #S: true si le aplico su efecto al jugador, false si no, la base no hace nada
+    #R: cada hijo redefine este método con su propio efecto
+    def aplicar(self): #es la pregunta que se le hace a todos los elementos
+        return False
+
+
+    #E: n/a
+    #S: True si hay que recogerlo para ganar el nivel, False si no
+    #R: solo la Pieza lo redefine para responder True
+    def requerido(self):
+        return False # por defecto, un elemento no es obligatorio
+
+    #E: n/a
+    #S: el número de llave que representa; 0 si no es una llave
+    #R: solo la Llave lo redefine
+    def numero_de_llave(self):
+        return 0 # por defecto, un elemento no es una llave
+
+
+class Pieza(Elemento): #ya tiene posicion, simbolo y las tres preguntas
+    SIMBOLOS = "*" #atributo de clase, el símbolo "*" crea una Pieza
+    COLOR = "gold" #atributo de clase, se dibuja en dorado
+
+    #E: posicion [fila, columna] y simbolo "*"
+    #S: es el constructor, crea la pieza
+    #R: las mismas que Elemento
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo) #Elemento guarda posicion y simbolo
+
+    #E: jugador, un objeto Jugador
+    #S: le suma una pieza recuperada al jugador, True si lo logró, False si no
+    #R: jugador debe ser un Jugador
+    def aplicar(self, jugador):
+        if not isinstance(jugador, Jugador): #validamos que nos pasaron un Jugador de verdad
+            return False
+        return jugador.sumar_pieza() # le pedimos al jugador que cuente una pieza más
+
+    #E: n/a
+    #S: True, las piezas son lo que hay que recuperar para ganar
+    #R: ninguna
+    def requerido(self):
+        return True #redefine la respuesta de la base
+
+
+class Llave(Elemento):
+    SIMBOLOS = "123456789" #atributo de clase, cualquier dígito del 1 al 9 crea una Llave
+    COLOR = "goldenrod" #atributo de clase, se dibuja en dorado oscuro
+
+    #E: posicion [fila, columna] y simbolo¿ un dígito del 1 al 9
+    #S: es el constructor, crea la llave
+    #R: las mismas que Elemento
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo)
+
+    #E: n/a
+    #S: el número de la llave (el entero que representa su símbolo), 0 si el símbolo no es válido
+    #R: ninguna
+    def numero_de_llave(self):
+        if len(self.simbolo) != 1: # ¿un símbolo vacío o largo no es una llave válida
+            return 0
+        if self.simbolo not in Llave.SIMBOLOS: #tiene que ser uno de los dígitos permitidos
+            return 0
+        return int(self.simbolo) # int()"3" en el número 3
+
+    #E: jugador
+    #S: agrega el número de esta llave al inventario del jugador, True si lo logró, False si no
+    #R: jugador debe ser un Jugador
+    def aplicar(self, jugador):
+        if not isinstance(jugador, Jugador):
+            return False
+        return jugador.agregar_llave(self.numero_de_llave()) #al inventario va el número, no el símbolo
+
+
+class Reloj(Elemento):
+    SIMBOLOS = "T" # atributo de clase, la "T" crea un Reloj
+    COLOR = "green" # atributo de clase, se dibuja en verde 
+    MOVIMIENTOS_EXTRA = 10 #atributo de clase, cuántos movimientos regala (un solo lugar para cambiarlo)
+
+    #E: posicion [fila, columna] y simbolo "T"
+    #S: es el constructor, crea el reloj
+    #R: las mismas que Elemento
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo)
+
+    #E: jugador
+    #S: le suma 10 movimientos al jugador, True si lo logró, False si no
+    #R: jugador debe ser un Jugador
+    def aplicar(self, jugador):
+        if not isinstance(jugador, Jugador):
+            return False
+        return jugador.sumar_movimientos(Reloj.MOVIMIENTOS_EXTRA) #los 10 salen del atributo de clase
+
+
+class Escudo(Elemento):
+    SIMBOLOS = "E" #atributo de clase, la "E" crea un Escudo
+    COLOR = "blue" #atributo de clase, se dibuja en azul
+
+    #E: posicion [fila, columna] y simbolo "E"
+    #S: es el constructor, crea el escudo
+    #R: las mismas que Elemento
+    def __init__(self, posicion, simbolo):
+        super().__init__(posicion, simbolo)
+
+    #E: jugador 
+    #S: le suma un escudo al jugador, True si lo logró, False si no
+    #R: jugador debe ser un Jugador
+    def aplicar(self, jugador):
+        if not isinstance(jugador, Jugador):
+            return False
+        return jugador.agregar_escudo() #el jugador anota que tiene un escudo más
+
+
+
+
+
+
+class Jugador:  # el vigilante nocturno, guarda su estado
+    #E: posicion [fila, columna] y movimientos cuántos movimientos tiene
+    #S: es el constructor, crea al jugador y deja self.valido en True o False
+    #R: posicion debe ser una lista de dos enteros y movimientos un entero
+    def __init__(self, posicion, movimientos):
+        self.valido = True #suponemos que los datos son correctos
+        if not isinstance(posicion, list): #misma validación de posición que en Ladron y Elemento
+            self.valido = False
+            posicion = [0, 0]
+        elif len(posicion) != 2:
+            self.valido = False
+            posicion = [0, 0]
+        elif not isinstance(posicion[0], int) or not isinstance(posicion[1], int):
+            self.valido = False
+            posicion = [0, 0]
+        if not isinstance(movimientos, int): #los movimientos deben ser un entero
+            self.valido = False
+            movimientos = 0
+        self.posicion = [posicion[0], posicion[1]] #dónde está ahora (copia)
+        self.posicion_inicial = [posicion[0], posicion[1]] #dónde empezó, a donde regresa si un escudo lo salva
+        self.inventario = [] #números de las llaves que tiene
+        self.escudos = 0 #cuántos escudos tiene
+        self.piezas = 0 #cuántas piezas a recolectado
+        self.movimientos_restantes = movimientos #cuántos movimientos le quedan
+
+    #E: n/a
+    #S: True, suma una pieza recuperada
+    #R: ninguna
+    def sumar_pieza(self):
+        self.piezas += 1  #una pieza más
+        return True
+
+    #E: numero, el número de la llave
+    #S: True si la agregó al inventario, False si el dato no es válido
+    #R: numero debe ser un entero
+    def agregar_llave(self, numero):
+        if not isinstance(numero, int): #validamos la entrada
+            return False
+        self.inventario += [numero] #agregamos el número al inventario
+        return True
+
+    #E: cantidad, cuántos movimientos sumar
+    #S: True si los sumó, False si el dato no es válido
+    #R: cantidad debe ser un entero
+    def sumar_movimientos(self, cantidad):
+        if not isinstance(cantidad, int): #validamos la entrada
+            return False
+        self.movimientos_restantes += cantidad #sumamos a lo que le queda
+        return True
+
+    #E: n/a
+    #S: True; suma un escudo
+    #R: ninguna
+    def agregar_escudo(self):
+        self.escudos += 1 #un escudo más
+        return True
