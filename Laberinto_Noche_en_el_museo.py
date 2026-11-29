@@ -645,6 +645,62 @@ class Laberinto():
 
 
 
+    #E: fila y columna
+    #S: el numero de la llave que abre la vitrina de esa celda, 0 si en esa celda hay vitrina
+    #R: fila y columna deben ser enteros
+    def numero_de_vitrina(self, fila, col):
+        if isinstance(fila, int) or not isinstance(col, int):
+            return 0
+        if not self.dentro_de_limites(fila, col): #si la celda no existe
+            return 0
+        simbolo = self.matriz[fila][col]
+        for i in range(len(Laberinto.VITRINAS)):
+            if Laberinto.VITRINAS[i] == simbolo:
+                return i + 1
+        return 0 #ninguna coincidio
+
+
+    #E: fila y columna
+    #S: true si habia una vitrina cerrada y quedo abierta, false si no
+    #R: fila y columna debe ser enteros
+    def abrir_vitrina(self, fila, col):
+        if not self.es_vitrina_cerrada(fila, col):
+            return False
+        self.matriz[fila][col] = "." #la celda pasa a ser un piso libre
+        return True 
+
+
+    #E: fila y columna
+    #S: el objeto Elemento que esta en la celda, o false si no hay ninguno
+    #R: fila y columna debe ser enteros
+    def elemento_en(self, fila, col):
+        if not isinstance(fila, int) or not isinstance(col, int):
+            return False
+        for elemento in self.elementos: #recorremos los elementos del nivel
+            if elemento.posicion[0] == fila and elemento.posicion[1] == col: #esta en esa celda
+                return elemento #retornamos el elemnto
+
+        return False #ninguno estaba ahi
+
+    #E: elemento, un objero de Elementos
+    #S: True si el elemento estaba en la lista y se quito, false si no
+    #R: elemento debe ser un Elemento
+    def quitar_elemento(self, elemento):
+        if not isinstance(elemento, Elemento):
+            return False
+        nuevos = [] #la listab de elementos que se quedan
+        encontrado = False #bandera
+        for ele in self.elementos:
+            if ele == elemento: # es exactamente ese objeto
+                encontrado = True
+            else:
+                nuevos += [ele] #cualquier otro se queda
+        self.elementos = nuevos #remplazamos la lista de elementos por la nueva
+        return encontrado
+
+
+
+
 
 
 
@@ -822,6 +878,7 @@ class Jugador:  # el vigilante nocturno, guarda su estado
         self.escudos = 0 #cuántos escudos tiene
         self.piezas = 0 #cuántas piezas a recolectado
         self.movimientos_restantes = movimientos #cuántos movimientos le quedan
+        self.mensaje = ""
 
     #E: n/a
     #S: True, suma una pieza recuperada
@@ -849,8 +906,98 @@ class Jugador:  # el vigilante nocturno, guarda su estado
         return True
 
     #E: n/a
-    #S: True; suma un escudo
+    #S: True, suma un escudo
     #R: ninguna
     def agregar_escudo(self):
         self.escudos += 1 #un escudo más
         return True
+
+
+    #E: el numero de una llave
+    #S: true si tiene esa llave en el inventario, False si no
+    #R: numero debe ser un entero
+    def tiene_llave(self, numero):
+        if not isinstance(numero, int):
+            return False #validamos entrada
+        for llave in self.inventario: #recorremos las llaves que tiene
+            if llave == numero:
+                return True
+        return False #no esta en el invemtario
+
+
+    #E: el numero de la llave que se usa
+    #S: ture si la tenia y se consumio, false si no la tenia
+    #R: numero debe ser int
+    def gastar_llave(self, numero):
+        if not isinstance(numero, int):
+            return False #validamos entrada
+        if not self.tiene_llave(numero): #si no la tiene no se puede gastar
+            return False
+        nuevo = [] #el inventario nuevo sin la llave
+        for llave in self.inventario: #recorremos el inventario actual
+            if llave != numero:
+                nuevo += [llave]
+        self.inventario = nuevo #guardamos el inventario sin la llave consumida
+        return True
+
+
+    #E: n/a
+    #S: True si tenía un escudo y se consumió, False si no tenía
+    #R: ninguna
+    def usar_escudo(self):
+        if self.escudos <= 0: # si no tiene ninguno
+            return False 
+        self.escudos -= 1 #consume uno
+        return True
+
+    #E: n/a
+    #S: True, descuenta un movimiento de los que le quedan
+    #R: ninguna
+    def gastar_movimiento(self):
+        self.movimientos_restantes -= 1
+        return True
+
+    #E: n/a
+    #S: True, devuelve al jugador a la posición donde empezó el nivel
+    #R: ninguna
+    def volver_al_inicio(self):
+        self.posicion = [self.posicion_inicial[0], self.posicion_inicial[1]] # una copia de su posición inicial
+        return True
+
+    #E: laberinto, cambio_fila y cambio_col 
+    #S: True si el jugador se movió, False si el movimiento no es válido (deja el motivo en self.mensaje)
+    #R: laberinto debe ser un Laberinto y los cambios enteros
+    def intentar_mover(self, laberinto, cambio_fila, cambio_col):
+        self.mensaje = "" # borramos cualquier mensaje del intento anterior
+        if not isinstance(laberinto, Laberinto): # validamos el laberinto
+            return False
+        if not isinstance(cambio_fila, int) or not isinstance(cambio_col, int): # y los cambios
+            return False
+        fila = self.posicion[0] + cambio_fila # fila de la celda a la que quiere ir
+        col = self.posicion[1] + cambio_col # columna de la celda a la que quiere ir
+        if laberinto.es_pared(fila, col):  # pared o fuera del mapa, no se puede
+            return False
+        if laberinto.es_vitrina_cerrada(fila, col): # hay una vitrina cerrada?
+            numero = laberinto.numero_de_vitrina(fila, col) # que llave necesita?
+            if not self.tiene_llave(numero): # si no la tiene
+                self.mensaje = "Necesitas la llave " + str(numero) + " para abrir esta vitrina"
+                return False # no puede entrar
+            self.gastar_llave(numero) # la tiene, la llave se consume
+            laberinto.abrir_vitrina(fila, col) # y la vitrina se abre (la celda queda libre)
+        self.posicion = [fila, col] # el movimiento procede, nueva posición
+        return True
+
+    #E: laberinto 
+    #S: True si había un elemento en su celda y se lo aplicó, False si no había nada
+    #R: laberinto debe ser un Laberinto
+    def recoger(self, laberinto):
+        if not isinstance(laberinto, Laberinto): # validamos el laberinto
+            return False
+        elemento = laberinto.elemento_en(self.posicion[0], self.posicion[1]) # qué hay bajo mis pies?
+        if elemento is False: # nada
+            return False
+        elemento.aplicar(self) # le pedimos que se aplique, sin saber qué tipo es
+        laberinto.quitar_elemento(elemento) # y desaparece del mapa
+        return True
+
+
