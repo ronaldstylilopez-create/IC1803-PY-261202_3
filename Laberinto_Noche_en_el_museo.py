@@ -285,42 +285,44 @@ class Laberinto():
         self.inicio_jugador = [0, 0] #[fila, columna] donde empieza el jugador
 
     #E: nombre_archivo
-    #S: n/a actualiza los datos del objeto de Laberinto
-    #R: n/a
+    #S: True si el nivel cargo y es valido, llena matriz, ladrones, elementos e inicio_jugador, false si no cargo
+    #R: el archivo debe existir y cumplir con el formato
     def cargar_mapa(self,nombre_archivo):
         if not isinstance(nombre_archivo,str):
             return False
+
+        self.vaciar() #empezamos todo de cero
+
         
-        self.matriz = [] #evitamos posible error
         try:
             with open(nombre_archivo,"r", encoding="utf-8") as archivo:
                 #leer la cabecera
-                linea = archivo.readline().strip()
-                encabezado = linea.split(";")
+                linea = archivo.readline().strip() #primera linea sin espacios ni salto de linea
+                encabezado = linea.split(";") #la partimos en [nombre, limite]
 
                 if len(encabezado) != 2:
                     print("Error: encabezado no cumple con los requisitos")
                     return False
                     
-                self.titulo = encabezado[0]
-                texto_limite = encabezado[1]
+                self.titulo = encabezado[0] #el nombre del nivel
+                texto_limite = encabezado[1] #el limite, todavia como texto
                 # Validar que el límite no esté vacío.
                 if texto_limite == "":
                     print("Error: el límite de movimiento no puede estar vacío")
                     return False
 
-                for caracter in texto_limite:
+                for caracter in texto_limite: #revisamos que todos sean digitos
                     if caracter not in "0123456789":
                         print("Error: el límite de movimiento debe ser un número entero")
                         return False
 
-                self.limite_movimientos = int(texto_limite)
+                self.limite_movimientos = int(texto_limite) #ahora despues de todas las pruebas lo convertimos a int
 
-                if self.limite_movimientos <= 0:
+                if self.limite_movimientos <= 0: #debe ser positivo
                     print("Error: el limite debe ser mayor a cero")
                     return False
 
-                matriz = []
+                matriz = [] #aqui armamos el mapa
 
                 for linea in archivo:
                     fila = []
@@ -328,7 +330,7 @@ class Laberinto():
                         fila.append(caracter)
                     if fila != []:
                         matriz.append(fila)
-
+                #validaciones del texto del archivo
                 if self.matriz_rectangular(matriz) == False:
                     print("Error: la matriz no es rectangular")
                     return False
@@ -341,22 +343,27 @@ class Laberinto():
                     print("Error: la matriz contiene símbolos no válidos")
                     return False
 
-                if self.validar_pieza(matriz) == False:
-                    print("Error: la matriz no cumple con los requisitos de la pieza")
-                    return False
-
                 if self.validar_boveda_jugador(matriz) == False:
                     print("Error: la matriz no cumple con los requisitos de boveda y jugador")
                     return False
 
-                if self.validar_vitrina_llaves(matriz) == False:    
-                    print("Error: la matriz no cumple con los requisitos de vitrinas y llaves")
+                self.extraer_objetos(matriz) #creamos los ladrones y elementos, la matriz queda con solo pared, piso, puertas
+
+                #validaciones que necesitan los objetos ya creados
+                if self.validar_pieza() == False:
+                    print("Error: la matriz no cumple con los requisitos de la pieza")
+                    self.vaciar() #el nivel no sirve, no se puede dejar objetos a medias
                     return False
 
-                self.guardar_matriz(matriz)
+                if self.validar_vitrina_llaves(matriz) == False:    
+                    print("Error: la matriz no cumple con los requisitos de vitrinas y llaves")
+                    self.vaciar()
+                    return False
 
+                self.guardar_matriz(matriz) #todo en orden, guardamos el tablero
                 return True
-        except FileNotFoundError:
+            
+        except FileNotFoundError: #si el archivo no existe
             print("Error: el archivo no existe")
             return False
     #E: matriz
@@ -428,38 +435,32 @@ class Laberinto():
     def validar_vitrina_llaves(self,matriz):
         if not self.matriz_rectangular(matriz):
             return False
-        puerta1 = ["A","B","C","D","F","G","H","I"]
-        llaves1 = ["1","2","3","4","5","6","7","8"]
-        res1 = []
-        res2 = []
-        for fila in matriz:
-            for elem in fila:
-                    if elem in puerta1:
-                        res1+= [elem]
-                    if elem in llaves1:
-                        res2+= [elem]
-        #se encarga de comprobar que no existan llaves repetidas
-        for i in range(len(res2)):
-            for j in range(i+1, len(res2)):
-                if res2[i] == res2[j]:
+        
+        llaves = []
+        for elemento in self.elementos:
+            numero = elemento.numero_de_llave()
+            if numero > 0:
+                if numero in llaves:
                     return False
-        #se encarga de que cada vitrina tenga su llave
-        for i in range(len(puerta1)):
-            if puerta1[i] in res1 and llaves1[i] not in res2:
-                return False
+            llaves += [numero]
+
+        for i in range(len(Laberinto.VITRINAS)):
+            letra = Laberinto.VITRINAS[i]
+            numero = i + 1
+            for fila in matriz:
+                if letra in fila:
+                    if numero not in llaves:
+                        return False
         return True
     
     #E: matriz
     #S: True si encuentra al menos una pieza, False sino
     #R: La matriz debe ser una lista rectangular no vacía
-    def validar_pieza(self,matriz):
-        if not self.matriz_rectangular(matriz):
-            return False
-        
-        for fila in matriz:
-            for elem in fila:
-                if elem == "*":
-                    return True
+    def validar_pieza(self):
+        for elemento in self.elementos:
+            if elemento.requerido():  #le preguntamos a cada uno, eres obligatorio?
+                return True #con solo uno que lo sea basta
+
         return False
 
     #E: matriz
@@ -469,13 +470,14 @@ class Laberinto():
         
         if not self.matriz_rectangular(matriz):
             return False
+
+        validos = self.simbolos_validos() #le pedimos al propio laberinto la lista de permitidos
         
-        simbolos = ["#", ".", "J", "S", "*", "1", "2", "3", "4", "5", "6", "7", "8", "A", "B", "C", "D", "E", "F", "G", "H", "I", "T", ">", "<", "^", "v", "O", "X"]
         for fila in matriz:
             for elem in fila:
-                if elem not in simbolos:
+                if elem not in validos:
                     return False
-        return True
+        return True #todos validos
 
     #E: matriz
     #S: n/a, guarda el mapa en el atributo matriz
@@ -556,6 +558,103 @@ class Laberinto():
             if ladron.posicion[0] == fila and ladron.posicion[1] == col:   # ¿está en esa fila y columna?
                 return True                      # encontramos uno: respondemos que sí
         return False                             # ninguno coincidió: no hay ladrón
+
+
+
+
+    #E: 
+    #S: True, deja el laberinto vacio
+    #R:
+    def vaciar(self):
+        self.matriz = [] #sin tablero
+        self.ladrones = [] #sin ladrones
+        self.elementos = [] #sin elementos
+        self.inicio_jugador = [0,0] #posicion inicial por default
+        return True
+
+
+    #E: simbolo un str, y posicion [fila, columna]
+    #S: un objeto de la subclase de ladron que declara ese simbolo, o False si ninguna lo declara
+    #R: simbolo debe ser str de 1 de largo y la posicion una lista
+    def crear_ladron(self, simbolo, posicion):
+        if not isinstance(simbolo, str): #validamos el simbolo
+            return False
+        if len(simbolo) != 1: #debe ser exactamente 1 caracter
+            return False
+        if not isinstance(posicion, list): #validar la posicion
+            return False
+        for clase in Ladron.__subclasses__(): #recorremos todos los hijos de Ladron [Patrullero, Vigilante, Errante]
+            if simbolo in clase.SIMBOLOS: #este hijo declara ese simbolo? tipo "<" in Patrullero.SIMBOLOS? SI ESTARIA
+                return clase(posicion, simbolo) #si esta, creamos un objeto es esa clase
+        return False #ninguna lo declaro, no es un ladron
+    
+
+
+    #E: simbolo str y posicion [fila, columna]
+    #S: un objeto de la subclase de Elemento que declara ese símbolo, o False si ninguna lo declara
+    #R: simbolo debe ser un str de longitud 1 y posicion una lista
+    def crear_elemento(self, simbolo, posicion):
+        if not isinstance(simbolo, str): # mismas validaciones que crear_ladron
+            return False
+        if len(simbolo) != 1:
+            return False
+        if not isinstance(posicion, list):
+            return False
+        for clase in Elemento.__subclasses__(): # ahora recorremos los hijos de Elemento
+            if simbolo in clase.SIMBOLOS: # este hijo declara ese símbolo?
+                return clase(posicion, simbolo) # si esta, creamos un objeto de ESA clase
+        return False  # ninguna lo declara, no es un elemento
+
+    #E: n/a
+    #S: texto con todos los símbolos permitidos en un archivo de nivel
+    #R: n/a
+    def simbolos_validos(self):
+        validos = "#.JS" + Laberinto.VITRINAS # símbolos del terreno: pared, piso, jugador, bóveda y vitrinas
+        for clase in Ladron.__subclasses__(): # sumamos los símbolos de cada tipo de ladrón
+            validos += clase.SIMBOLOS
+        for clase in Elemento.__subclasses__(): # y los de cada tipo de elemento
+            validos += clase.SIMBOLOS
+        return validos # validos seria tipo "#.JSABCDFGHI><^v*123456789TE" algo asi
+
+    #E: matriz, la lista rectangular ya valida
+    #S: true, llena self.ladrones, self.elementos y self.jugador y deja "." en esas posiciones
+    #R: la matriz debe ser rectangular
+    def extraer_objetos(self, matriz):
+        if not self.matriz_rectangular(matriz): #validamos la matriz
+            return False
+        self.ladrones = []
+        self.elementos = []
+        for i in range(len(matriz)):
+            for j in range(len(matriz[i])):
+                simbolo = matriz[i][j] # el símbolo de esta celda
+                if simbolo == "J": # la J no es un objeto: solo marca dónde empieza el jugador
+                    self.inicio_jugador = [i, j] # guardamos su posición inicial
+                    matriz[i][j] = "."  # y dejamos piso libre
+                else:
+                    ladron = self.crear_ladron(simbolo, [i, j]) # le pedimos a la fábrica de ladrones
+                    if ladron is not False: # creó algo?
+                        self.ladrones += [ladron]  # si, lo guardamos en la lista
+                        matriz[i][j] = "."  # y la celda queda como piso
+                    else:
+                        elemento = self.crear_elemento(simbolo, [i, j])  # si no era ladrón, probamos con la de elementos
+                        if elemento is not False: # creó algo?
+                            self.elementos += [elemento] # si, lo guardamos
+                            matriz[i][j] = "." # y la celda queda como piso
+        return True
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 class Elemento: #clase base, el molde comun de todos los elementos
     SIMBOLOS = "" #atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
     COLOR = "gray" #atributo de clase, color con el que se dibuja el elemento
@@ -585,7 +684,7 @@ class Elemento: #clase base, el molde comun de todos los elementos
     #E: jugador
     #S: true si le aplico su efecto al jugador, false si no, la base no hace nada
     #R: cada hijo redefine este método con su propio efecto
-    def aplicar(self): #es la pregunta que se le hace a todos los elementos
+    def aplicar(self, jugador): #es la pregunta que se le hace a todos los elementos
         return False
 
 
