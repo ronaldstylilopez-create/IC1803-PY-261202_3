@@ -1149,5 +1149,217 @@ class Partida:
         return self.estado == Partida.VICTORIA
     
 
-    
-    
+class Registros():
+    #E:nombre_archivo, un str no vacio con el nombre del archivo de texto
+    #S:es el constructor, deja la lista de registros vacia
+    #R:nombre_archivo debe ser un str no vacio, si no, valido queda en False
+    def __init__(self, nombre_archivo):
+        self.valido = True
+        if not isinstance(nombre_archivo, str) or len(nombre_archivo) == 0:
+            self.valido = False
+            nombre_archivo = "sin_nombre.txt"#provisional, no debe caerse
+        self.nombre_archivo = nombre_archivo
+        self.registros = [] # recordar, lista de registros (cada dato es una lista)
+
+    #E:linea
+    #S:una lista si la linea es valida, False si no lo es
+    #R:la base no conoce el formato, cada hijo lo plantea
+    def crear_registro(self, linea):
+        return False
+
+    #E:dato = lista
+    #S:el texto de la línea (sin el salto de línea)
+    #R:la base no conoce el formato, cada hijo lo plantea
+    def formatear(self, dato):
+        return ""
+
+    #E:recibe nombre_archivo ya guardado en el objeto
+    #S:True si cargo, False si el objeto no es valido
+    #R:self.valido debe ser True, las líneas dañadas se descartan sin caerse
+    def cargar(self):
+        if not self.valido:
+            return False
+        self.registros = []
+        archivo = open(self.nombre_archivo, "a", encoding="utf-8") #si no existe, sea crea vacío
+        archivo.close()
+        archivo = open(self.nombre_archivo, "r", encoding="utf-8")
+        contenido = archivo.read()
+        archivo.close()
+        for elem in contenido.split("\n"):
+            linea = elem.strip().split(";")
+            datos = self.crear_registro(linea)
+            if isinstance(datos, list):
+                self.registros += [datos]
+        return True
+
+    #E:n/a
+    #S:True si escribio el archivo completo con los registros en memoria, False si el objeto no es valido
+    #R:self.valido debe ser True
+    def guardar(self):
+        if not self.valido:
+            return False
+        texto = ""
+        for registro in self.registros:
+            texto += self.formatear(registro) + "\n"
+        archivo = open(self.nombre_archivo, "w", encoding="utf-8")
+        archivo.write(texto)
+        archivo.close()
+        return True
+
+    #E:texto
+    #S:True si texto es un entero positivo escrito solo con digitos, False si no
+    #R:texto debe ser un str no vacio
+    def es_entero_positivo(self, texto):
+        if not isinstance(texto, str) or len(texto) == 0:
+            return False
+        for elem in texto:
+            if elem < "0" or elem > "9":
+                return False
+        return int(texto) > 0
+
+    #E:nombre
+    #S:True si sirve como nombre de jugador, False si no
+    #R:no vacío y sin ";" ni saltos de línea
+    def es_nombre_valido(self, nombre):
+        if not isinstance(nombre, str) or len(nombre) == 0:
+            return False
+        if nombre[0] == " " or nombre[-1] == " ": #valida que no tenga espacios
+            return False
+        for elem in nombre:
+            if elem == ";" or elem == "\n":
+                return False
+        return True
+
+
+class Progreso(Registros):
+    #los datos = [nombre, ultimo_nivel_superado]. Línea del archivo=nombre;nivel
+    #E:n/a
+    #S:es el constructor, usa el archivo progreso.txt
+    #R:n/a
+    def __init__(self):
+        super().__init__("progreso.txt")
+
+    #E:LINEA
+    #S:[nombre, nivel] si la línea es valida, False si no
+    #R:debe tener 2 campos, nombre válido y nivel entero positivo
+    def crear_registro(self, linea):
+        if not isinstance(linea, list) or len(linea) != 2:
+            return False
+        if not self.es_nombre_valido(linea[0]) or not self.es_entero_positivo(linea[1]):
+            return False
+        return [linea[0], int(linea[1])]
+
+    #E:datos sebe ser [nombre, nivel]
+    #S:el texto
+    #R:registro debe ser una lista de dos elementos
+    def formatear(self, datos):
+        if not isinstance(datos, list) or len(datos) != 2:
+            return ""
+        return datos[0] + ";" + str(datos[1])
+
+    #E:nombre
+    #S:el ultimo nivel superado por el jugador, 0 si no tiene registro
+    #R:nombre debe ser un nombre valido
+    def nivel_superado(self, nombre):
+        if not self.es_nombre_valido(nombre):
+            return 0
+        for datos in self.registros:
+            if datos[0] == nombre:
+                return datos[1]
+        return 0
+
+    #E:nombre y nivel que se supero
+    #S:True si el progreso avanzo y se guardo, False si no hubo cambio
+    #R:nombre valido y nivel entero positivo
+    def registrar(self, nombre, nivel):
+        if not self.es_nombre_valido(nombre):
+            return False
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        for datos in self.registros:
+            if datos[0] == nombre:
+                if nivel > datos[1]: #solo guarda nuevo progreso
+                    datos[1] = nivel
+                    self.guardar()
+                    return True
+                return False
+        self.registros += [[nombre, nivel]] #guarda al nuevo jugador
+        self.guardar()
+        return True
+
+
+class Marcas(Registros):
+    #los datos sera [nivel, movimientos, nombre]. Línea del archivo = nivel;movimientos;nombre
+    #E: n/a
+    #S: es el constructor, usa el archivo marcas.txt
+    #R: n/a
+    def __init__(self):
+        super().__init__("marcas.txt")
+
+    #E:linea
+    #S:retorna la lista = [nivel, movimientos, nombre] si la linea es valida, False si no
+    #R: ebe tener 3 campos, nivel y movimientos enteros positivos, nombre valido
+    def crear_registro(self, linea):
+        if not isinstance(linea, list) or len(linea) != 3:
+            return False
+        if not self.es_entero_positivo(linea[0]) or not self.es_entero_positivo(linea[1]):
+            return False
+        if not self.es_nombre_valido(linea[2]):
+            return False
+        return [int(linea[0]), int(linea[1]), linea[2]]
+
+    #E:datos
+    #S:el texto "nivel;movimientos;nombre"
+    #R:registro debe ser una lista de tres elementos
+    def formatear(self, datos): #recordar [nivel, movimientos, nombre]
+        if not isinstance(datos, list) or len(datos) != 3:
+            return ""
+        return str(datos[0]) + ";" + str(datos[1]) + ";" + datos[2]
+
+    #E:nivel
+    #S:retorna los datos de ese nivel, False si nadie lo ha superado
+    #R:nivel debe ser un entero positivo
+    def mejor_marca(self, nivel):
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        for datos in self.registros:
+            if datos[0] == nivel:
+                return datos
+        return False
+
+    #E:nivel, movimientos, nombre
+    #S:True si es récord nuevo y se guarda, False si no
+    #R:las tres entradas deben cumplir lo indicado
+    def registrar(self, nivel, movimientos, nombre):
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        if not isinstance(movimientos, int) or movimientos <= 0:
+            return False
+        if not self.es_nombre_valido(nombre):
+            return False
+        for datos in self.registros:
+            if datos[0] == nivel:
+                if movimientos < datos[1]: #si es empate no hay record
+                    datos[1] = movimientos
+                    datos[2] = nombre
+                    self.guardar()
+                    return True
+                return False
+        self.registros += [[nivel, movimientos, nombre]]
+        self.guardar()
+        return True
+
+    #E:cantidad_niveles
+    #S:lista con un registro por nivel, de 1 a cantidad_niveles, los niveles sin marca vienen como [nivel, 0, ""]
+    #R:cantidad_niveles debe ser un entero positivo
+    def tabla(self, cantidad_niveles):
+        filas = []
+        if not isinstance(cantidad_niveles, int) or cantidad_niveles <= 0:
+            return filas
+        for nivel in range(1, cantidad_niveles + 1):
+            marca = self.mejor_marca(nivel)
+            if isinstance(marca, list):
+                filas += [marca]
+            else:
+                filas += [[nivel, 0, ""]]
+        return filas
