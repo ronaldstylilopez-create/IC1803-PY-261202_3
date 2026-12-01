@@ -704,13 +704,6 @@ class Laberinto():
 
 
 
-
-
-
-
-
-
-
 class Elemento: #clase base, el molde comun de todos los elementos
     SIMBOLOS = "" #atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
     COLOR = "gray" #atributo de clase, color con el que se dibuja el elemento
@@ -1001,3 +994,160 @@ class Jugador:  # el vigilante nocturno, guarda su estado
         return True
 
 
+
+class Partida:
+    JUGANDO = "jugando"
+    VICTORIA = "victoria"
+    DERROTA = "derrota"
+
+    #E:laberinto, un objeto Laberinto ya cargado y validado
+    #S:es el constructor, crea el jugador y deja la partida en estado JUGANDO
+    #R:laberinto debe ser un Laberinto
+    def __init__(self, laberinto):
+        self.valido = True #bandera
+        if not isinstance(laberinto, Laberinto): #pertenece a clase Laberinto?
+            self.valido = False
+            laberinto = Laberinto
+        self._laberinto = laberinto
+        self.jugador = Jugador(laberinto.inicio_jugador, laberinto.limite_movimientos)
+        if not self.jugador.valido:
+            self.valida = False
+        self.estado = Partida.JUGANDO
+        self._mensaje = ""
+        self._movimientos_hechos = 0
+
+    #E:cambio_fila y cambio_col, enteros (-1, 0 o 1)
+    #S:True si el movimiento fue válido y se jugó el turno completo, False si no
+    #R:cambio_fila y cambio_col enteros, la partida debe estar en JUGANDO
+    def jugar_turno(self, cambio_fila,cambio_col):
+        if not self.valido: #con esto verifico si la partida esta mal construida
+            return False
+        if not isinstance(cambio_fila, int) or not isinstance(cambio_col,int):
+            return False
+        if self.estado != Partida.JUGANDO:
+            return False
+        self._mensaje = "" #Se limpia para actualizar el mensaje
+
+        anterior = [self.jugador.posicion[0], self.jugador.posicion[1]]
+        if not self.jugador.intentar_mover(self._laberinto, cambio_fila, cambio_col):
+            self._mensaje = self.jugador.mensaje
+            return False
+
+        self.jugador.gastar_movimiento()
+        self._movimientos_hechos += 1
+        self.jugador.recoger(self._laberinto)
+        self.en_boveda()
+        if self.estado != Partida.JUGANDO:
+            return True
+        pre_movimiento = self.posiciones_ladrones()
+        self.turno_ladrones()
+        self.decide_captura(anterior, pre_movimiento)
+        self.revisar_limites()
+        return True
+
+    #E:n/a
+    #S:lista con la posición [fila, col] de cada ladrón, en el orden de laberinto.ladrones
+    #R:n/a
+    def posiciones_ladrones(self):
+        posiciones = []
+        for ladron in self._laberinto.ladrones:
+            temp = [ladron.posicion[0], ladron.posicion[1]]
+            posiciones += [temp]
+        return posiciones
+
+    #E: n/a
+    #S:True, todos los ladrones ejecutan su turno en el orden de la matriz
+    #R:n/a
+    def turno_ladrones(self):
+        for ladron in self._laberinto.ladrones:
+            destino = ladron.proximo_movimiento(self._laberinto, self.jugador.posicion)
+            if ladron.posicion_valida(destino):
+                if self._laberinto.es_pared(destino[0], destino[1]): #copio los valores de la lista destino
+                    ladron.mover_a(destino)
+        return True
+
+    #E:n/a
+    #S:cantidad de piezas que faltan por recuperar 
+    #R:n/a
+    def piezas_pendientes(self):
+        res = 0
+        for elem in self._laberinto.elementos:
+            if elem.requeridos():
+                res += 1
+        return res
+    
+    #E:n/a
+    #S:True si el jugador está en la bóveda y actualiza estado/mensaje, False si no
+    #R:n/a
+    def en_boveda(self):
+        fil = self.jugador.posicion[0]
+        col = self.jugador.posicion[1]
+        if not self._laberinto.es_boveda(fil, col): #revisa que la posicion sea boveda
+            return False
+        faltantes = self.piezas_pendientes()
+        if faltantes == 0: #gano
+            self.estado = Partida.VICTORIA
+            self._mensaje = "Laberinto superado!!"
+        else: #faltan objetos por recoger
+            self._mensaje = "Faltan: " + str(faltantes) +" piezas por recuperar"
+        return True
+
+    #E:posicion_anterior, pre_posicion (lista de posiciones de los ladrones antes de moverse)
+    #S:True si algún ladrón cayó en la celda del jugador o si hubo intercambio de posiciones, False si no
+    #R:ambas entradas deben ser listas; posiciones_previas del mismo largo que laberinto.ladrones
+    def hay_captura(self, posicion_anterior, pre_posicion):
+        if not isinstance(posicion_anterior, list) or not isinstance(pre_posicion, list):
+            return False
+        if len(posicion_anterior) != 2:
+            return False
+        if len(pre_posicion) != len(self._laberinto.ladrones):
+            return False
+        for i in range(len(self._laberinto.ladrones)):
+            ladron = self._laberinto.ladrones[i]
+            if ladron.posicion == self.jugador.posicion:
+                return True
+            if ladron.posicion == posicion_anterior and pre_posicion[1] == self.jugador.posicion:
+                return True
+        return False
+
+    #E:posicion_anterior, pre_posicion
+    #S:True si hubo captura y se resolvió (escudo o derrota), False si no hubo captura
+    #R:las mismas que hay_captura
+    def decide_captura(self, posicion_anterior, pre_posicion):
+        if not self.hay_captura(posicion_anterior, pre_posicion): #valida si no hay captura
+            return False
+        if self.jugador.usar_escudo(): #se consume el escudo
+            self.jugador.volver_al_inicio()
+            self._mensaje = "Escudo roto, vuelves al inicio"
+        else: #no hay escudos
+            self.estado = Partida.DERROTA
+            self._mensaje = "Atrapado, pierdes el nivel"
+        return True
+
+    #E:n/a
+    #S:True si se agotó el límite y la partida pasó a DERROTA, False si no
+    #R:n/a
+    def revisar_limites(self):
+        if self.estado != Partida.JUGANDO: #valida si ya gano o perdio
+            return False
+        if self.jugador.movimientos_restantes <= 0: #verifica que queden movimientos
+            self.estado = Partida.DERROTA
+            self._mensaje = "Sin movimientos restantes, perdiste"
+            return True
+        return False
+
+    #E:n/a
+    #S:True si la partida ya terminó (victoria o derrota), False si sigue en juego
+    #R:n/a
+    def terminado(self):
+        return self.estado != Partida.JUGANDO
+
+    #E:n/a
+    #S:True si el nivel se ganó, False si no
+    #R:n/a
+    def gano(self):
+        return self.estado == Partida.VICTORIA
+    
+
+    
+    
