@@ -704,13 +704,6 @@ class Laberinto():
 
 
 
-
-
-
-
-
-
-
 class Elemento: #clase base, el molde comun de todos los elementos
     SIMBOLOS = "" #atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
     COLOR = "gray" #atributo de clase, color con el que se dibuja el elemento
@@ -1001,3 +994,372 @@ class Jugador:  # el vigilante nocturno, guarda su estado
         return True
 
 
+
+class Partida:
+    JUGANDO = "jugando"
+    VICTORIA = "victoria"
+    DERROTA = "derrota"
+
+    #E:laberinto, un objeto Laberinto ya cargado y validado
+    #S:es el constructor, crea el jugador y deja la partida en estado JUGANDO
+    #R:laberinto debe ser un Laberinto
+    def __init__(self, laberinto):
+        self.valido = True #bandera
+        if not isinstance(laberinto, Laberinto): #pertenece a clase Laberinto?
+            self.valido = False
+            laberinto = Laberinto
+        self._laberinto = laberinto
+        self.jugador = Jugador(laberinto.inicio_jugador, laberinto.limite_movimientos)
+        if not self.jugador.valido:
+            self.valida = False
+        self.estado = Partida.JUGANDO
+        self._mensaje = ""
+        self._movimientos_hechos = 0
+
+    #E:cambio_fila y cambio_col, enteros (-1, 0 o 1)
+    #S:True si el movimiento fue válido y se jugó el turno completo, False si no
+    #R:cambio_fila y cambio_col enteros, la partida debe estar en JUGANDO
+    def jugar_turno(self, cambio_fila,cambio_col):
+        if not self.valido: #con esto verifico si la partida esta mal construida
+            return False
+        if not isinstance(cambio_fila, int) or not isinstance(cambio_col,int):
+            return False
+        if self.estado != Partida.JUGANDO:
+            return False
+        self._mensaje = "" #Se limpia para actualizar el mensaje
+
+        anterior = [self.jugador.posicion[0], self.jugador.posicion[1]]
+        if not self.jugador.intentar_mover(self._laberinto, cambio_fila, cambio_col):
+            self._mensaje = self.jugador.mensaje
+            return False
+
+        self.jugador.gastar_movimiento()
+        self._movimientos_hechos += 1
+        self.jugador.recoger(self._laberinto)
+        self.en_boveda()
+        if self.estado != Partida.JUGANDO:
+            return True
+        pre_movimiento = self.posiciones_ladrones()
+        self.turno_ladrones()
+        self.decide_captura(anterior, pre_movimiento)
+        self.revisar_limites()
+        return True
+
+    #E:n/a
+    #S:lista con la posición [fila, col] de cada ladrón, en el orden de laberinto.ladrones
+    #R:n/a
+    def posiciones_ladrones(self):
+        posiciones = []
+        for ladron in self._laberinto.ladrones:
+            temp = [ladron.posicion[0], ladron.posicion[1]]
+            posiciones += [temp]
+        return posiciones
+
+    #E: n/a
+    #S:True, todos los ladrones ejecutan su turno en el orden de la matriz
+    #R:n/a
+    def turno_ladrones(self):
+        for ladron in self._laberinto.ladrones:
+            destino = ladron.proximo_movimiento(self._laberinto, self.jugador.posicion)
+            if ladron.posicion_valida(destino):
+                if self._laberinto.es_pared(destino[0], destino[1]): #copio los valores de la lista destino
+                    ladron.mover_a(destino)
+        return True
+
+    #E:n/a
+    #S:cantidad de piezas que faltan por recuperar 
+    #R:n/a
+    def piezas_pendientes(self):
+        res = 0
+        for elem in self._laberinto.elementos:
+            if elem.requeridos():
+                res += 1
+        return res
+    
+    #E:n/a
+    #S:True si el jugador está en la bóveda y actualiza estado/mensaje, False si no
+    #R:n/a
+    def en_boveda(self):
+        fil = self.jugador.posicion[0]
+        col = self.jugador.posicion[1]
+        if not self._laberinto.es_boveda(fil, col): #revisa que la posicion sea boveda
+            return False
+        faltantes = self.piezas_pendientes()
+        if faltantes == 0: #gano
+            self.estado = Partida.VICTORIA
+            self._mensaje = "Laberinto superado!!"
+        else: #faltan objetos por recoger
+            self._mensaje = "Faltan: " + str(faltantes) +" piezas por recuperar"
+        return True
+
+    #E:posicion_anterior, pre_posicion (lista de posiciones de los ladrones antes de moverse)
+    #S:True si algún ladrón cayó en la celda del jugador o si hubo intercambio de posiciones, False si no
+    #R:ambas entradas deben ser listas; posiciones_previas del mismo largo que laberinto.ladrones
+    def hay_captura(self, posicion_anterior, pre_posicion):
+        if not isinstance(posicion_anterior, list) or not isinstance(pre_posicion, list):
+            return False
+        if len(posicion_anterior) != 2:
+            return False
+        if len(pre_posicion) != len(self._laberinto.ladrones):
+            return False
+        for i in range(len(self._laberinto.ladrones)):
+            ladron = self._laberinto.ladrones[i]
+            if ladron.posicion == self.jugador.posicion:
+                return True
+            if ladron.posicion == posicion_anterior and pre_posicion[1] == self.jugador.posicion:
+                return True
+        return False
+
+    #E:posicion_anterior, pre_posicion
+    #S:True si hubo captura y se resolvió (escudo o derrota), False si no hubo captura
+    #R:las mismas que hay_captura
+    def decide_captura(self, posicion_anterior, pre_posicion):
+        if not self.hay_captura(posicion_anterior, pre_posicion): #valida si no hay captura
+            return False
+        if self.jugador.usar_escudo(): #se consume el escudo
+            self.jugador.volver_al_inicio()
+            self._mensaje = "Escudo roto, vuelves al inicio"
+        else: #no hay escudos
+            self.estado = Partida.DERROTA
+            self._mensaje = "Atrapado, pierdes el nivel"
+        return True
+
+    #E:n/a
+    #S:True si se agotó el límite y la partida pasó a DERROTA, False si no
+    #R:n/a
+    def revisar_limites(self):
+        if self.estado != Partida.JUGANDO: #valida si ya gano o perdio
+            return False
+        if self.jugador.movimientos_restantes <= 0: #verifica que queden movimientos
+            self.estado = Partida.DERROTA
+            self._mensaje = "Sin movimientos restantes, perdiste"
+            return True
+        return False
+
+    #E:n/a
+    #S:True si la partida ya terminó (victoria o derrota), False si sigue en juego
+    #R:n/a
+    def terminado(self):
+        return self.estado != Partida.JUGANDO
+
+    #E:n/a
+    #S:True si el nivel se ganó, False si no
+    #R:n/a
+    def gano(self):
+        return self.estado == Partida.VICTORIA
+    
+
+class Registros():
+    #E:nombre_archivo, un str no vacio con el nombre del archivo de texto
+    #S:es el constructor, deja la lista de registros vacia
+    #R:nombre_archivo debe ser un str no vacio, si no, valido queda en False
+    def __init__(self, nombre_archivo):
+        self.valido = True
+        if not isinstance(nombre_archivo, str) or len(nombre_archivo) == 0:
+            self.valido = False
+            nombre_archivo = "sin_nombre.txt"#provisional, no debe caerse
+        self.nombre_archivo = nombre_archivo
+        self.registros = [] # recordar, lista de registros (cada dato es una lista)
+
+    #E:linea
+    #S:una lista si la linea es valida, False si no lo es
+    #R:la base no conoce el formato, cada hijo lo plantea
+    def crear_registro(self, linea):
+        return False
+
+    #E:dato = lista
+    #S:el texto de la línea (sin el salto de línea)
+    #R:la base no conoce el formato, cada hijo lo plantea
+    def formatear(self, dato):
+        return ""
+
+    #E:recibe nombre_archivo ya guardado en el objeto
+    #S:True si cargo, False si el objeto no es valido
+    #R:self.valido debe ser True, las líneas dañadas se descartan sin caerse
+    def cargar(self):
+        if not self.valido:
+            return False
+        self.registros = []
+        archivo = open(self.nombre_archivo, "a", encoding="utf-8") #si no existe, sea crea vacío
+        archivo.close()
+        archivo = open(self.nombre_archivo, "r", encoding="utf-8")
+        contenido = archivo.read()
+        archivo.close()
+        for elem in contenido.split("\n"):
+            linea = elem.strip().split(";")
+            datos = self.crear_registro(linea)
+            if isinstance(datos, list):
+                self.registros += [datos]
+        return True
+
+    #E:n/a
+    #S:True si escribio el archivo completo con los registros en memoria, False si el objeto no es valido
+    #R:self.valido debe ser True
+    def guardar(self):
+        if not self.valido:
+            return False
+        texto = ""
+        for registro in self.registros:
+            texto += self.formatear(registro) + "\n"
+        archivo = open(self.nombre_archivo, "w", encoding="utf-8")
+        archivo.write(texto)
+        archivo.close()
+        return True
+
+    #E:texto
+    #S:True si texto es un entero positivo escrito solo con digitos, False si no
+    #R:texto debe ser un str no vacio
+    def es_entero_positivo(self, texto):
+        if not isinstance(texto, str) or len(texto) == 0:
+            return False
+        for elem in texto:
+            if elem < "0" or elem > "9":
+                return False
+        return int(texto) > 0
+
+    #E:nombre
+    #S:True si sirve como nombre de jugador, False si no
+    #R:no vacío y sin ";" ni saltos de línea
+    def es_nombre_valido(self, nombre):
+        if not isinstance(nombre, str) or len(nombre) == 0:
+            return False
+        if nombre[0] == " " or nombre[-1] == " ": #valida que no tenga espacios
+            return False
+        for elem in nombre:
+            if elem == ";" or elem == "\n":
+                return False
+        return True
+
+
+class Progreso(Registros):
+    #los datos = [nombre, ultimo_nivel_superado]. Línea del archivo=nombre;nivel
+    #E:n/a
+    #S:es el constructor, usa el archivo progreso.txt
+    #R:n/a
+    def __init__(self):
+        super().__init__("progreso.txt")
+
+    #E:LINEA
+    #S:[nombre, nivel] si la línea es valida, False si no
+    #R:debe tener 2 campos, nombre válido y nivel entero positivo
+    def crear_registro(self, linea):
+        if not isinstance(linea, list) or len(linea) != 2:
+            return False
+        if not self.es_nombre_valido(linea[0]) or not self.es_entero_positivo(linea[1]):
+            return False
+        return [linea[0], int(linea[1])]
+
+    #E:datos sebe ser [nombre, nivel]
+    #S:el texto
+    #R:registro debe ser una lista de dos elementos
+    def formatear(self, datos):
+        if not isinstance(datos, list) or len(datos) != 2:
+            return ""
+        return datos[0] + ";" + str(datos[1])
+
+    #E:nombre
+    #S:el ultimo nivel superado por el jugador, 0 si no tiene registro
+    #R:nombre debe ser un nombre valido
+    def nivel_superado(self, nombre):
+        if not self.es_nombre_valido(nombre):
+            return 0
+        for datos in self.registros:
+            if datos[0] == nombre:
+                return datos[1]
+        return 0
+
+    #E:nombre y nivel que se supero
+    #S:True si el progreso avanzo y se guardo, False si no hubo cambio
+    #R:nombre valido y nivel entero positivo
+    def registrar(self, nombre, nivel):
+        if not self.es_nombre_valido(nombre):
+            return False
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        for datos in self.registros:
+            if datos[0] == nombre:
+                if nivel > datos[1]: #solo guarda nuevo progreso
+                    datos[1] = nivel
+                    self.guardar()
+                    return True
+                return False
+        self.registros += [[nombre, nivel]] #guarda al nuevo jugador
+        self.guardar()
+        return True
+
+
+class Marcas(Registros):
+    #los datos sera [nivel, movimientos, nombre]. Línea del archivo = nivel;movimientos;nombre
+    #E: n/a
+    #S: es el constructor, usa el archivo marcas.txt
+    #R: n/a
+    def __init__(self):
+        super().__init__("marcas.txt")
+
+    #E:linea
+    #S:retorna la lista = [nivel, movimientos, nombre] si la linea es valida, False si no
+    #R: ebe tener 3 campos, nivel y movimientos enteros positivos, nombre valido
+    def crear_registro(self, linea):
+        if not isinstance(linea, list) or len(linea) != 3:
+            return False
+        if not self.es_entero_positivo(linea[0]) or not self.es_entero_positivo(linea[1]):
+            return False
+        if not self.es_nombre_valido(linea[2]):
+            return False
+        return [int(linea[0]), int(linea[1]), linea[2]]
+
+    #E:datos
+    #S:el texto "nivel;movimientos;nombre"
+    #R:registro debe ser una lista de tres elementos
+    def formatear(self, datos): #recordar [nivel, movimientos, nombre]
+        if not isinstance(datos, list) or len(datos) != 3:
+            return ""
+        return str(datos[0]) + ";" + str(datos[1]) + ";" + datos[2]
+
+    #E:nivel
+    #S:retorna los datos de ese nivel, False si nadie lo ha superado
+    #R:nivel debe ser un entero positivo
+    def mejor_marca(self, nivel):
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        for datos in self.registros:
+            if datos[0] == nivel:
+                return datos
+        return False
+
+    #E:nivel, movimientos, nombre
+    #S:True si es récord nuevo y se guarda, False si no
+    #R:las tres entradas deben cumplir lo indicado
+    def registrar(self, nivel, movimientos, nombre):
+        if not isinstance(nivel, int) or nivel <= 0:
+            return False
+        if not isinstance(movimientos, int) or movimientos <= 0:
+            return False
+        if not self.es_nombre_valido(nombre):
+            return False
+        for datos in self.registros:
+            if datos[0] == nivel:
+                if movimientos < datos[1]: #si es empate no hay record
+                    datos[1] = movimientos
+                    datos[2] = nombre
+                    self.guardar()
+                    return True
+                return False
+        self.registros += [[nivel, movimientos, nombre]]
+        self.guardar()
+        return True
+
+    #E:cantidad_niveles
+    #S:lista con un registro por nivel, de 1 a cantidad_niveles, los niveles sin marca vienen como [nivel, 0, ""]
+    #R:cantidad_niveles debe ser un entero positivo
+    def tabla(self, cantidad_niveles):
+        filas = []
+        if not isinstance(cantidad_niveles, int) or cantidad_niveles <= 0:
+            return filas
+        for nivel in range(1, cantidad_niveles + 1):
+            marca = self.mejor_marca(nivel)
+            if isinstance(marca, list):
+                filas += [marca]
+            else:
+                filas += [[nivel, 0, ""]]
+        return filas
