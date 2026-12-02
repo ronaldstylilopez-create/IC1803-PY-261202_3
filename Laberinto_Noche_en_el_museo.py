@@ -179,7 +179,7 @@ class Patrullero(Ladron): #hereda de ladron, ya tiene posicion, simbolo y mover_
 
 class Vigilante(Ladron): #hereda de Ladron, tiene posiciion, simbolo, mover_a y posicion valida
 
-    SIMBOLO = "O" #atributo de clase, el simbolo del vigilante
+    SIMBOLOS = "O" #atributo de clase, el simbolo del vigilante
     COLOR = "purple" #atributo de clase, se dibuja de morado
 
 
