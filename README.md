@@ -7,7 +7,7 @@
 
 ## Integrantes
 
-- Adrián Carvajal Bogantes – Carné: 
+- Adrián Carvajal Bogantes – Carné: 2024320335
 - Ronald Styli Lopez Lopez – Carné: 2026112222
 
 ## Descripción
