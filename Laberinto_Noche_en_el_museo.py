@@ -1,4 +1,24 @@
 import random
+import tkinter as tk
+from tkinter import messagebox
+
+#estilos fijo
+FONDO = "#1b2236"
+PANEL = "#26304a"
+TEXTO = "#f4f1e8"
+DORADO = "#d4a73a"
+BOTON = "#3b4a6e"
+BOTON_ACTIVO = "#4d5f8c"
+DESHABILITADO = "#7f8aa8"
+ROJO = "#e57373"
+VERDE = "#81c784"
+LINEA = "#14192b"#nota: color de las líneas entre celdas del tablero
+PARED = "#0b0e17"
+PISO = "#e8e4d8"
+VITRINA = "#8b5a2b"
+BOVEDA = "#2e7d32"
+JUGADOR = "#00bcd4"
+
 class Ladron:
     SIMBOLOS = "" #Atributo de clase, simbolos del archivo que crean este tipo(la base no crea ninguno)
     COLOR = "gray" #Atributo de clase, color con el que se dibujara
@@ -74,9 +94,6 @@ class Ladron:
         return False #ninguna de las cuatro, puede avanzar
     
     
-
-
-
 
 
 class Patrullero(Ladron): #hereda de ladron, ya tiene posicion, simbolo y mover_a
@@ -649,7 +666,7 @@ class Laberinto():
     #S: el numero de la llave que abre la vitrina de esa celda, 0 si en esa celda hay vitrina
     #R: fila y columna deben ser enteros
     def numero_de_vitrina(self, fila, col):
-        if isinstance(fila, int) or not isinstance(col, int):
+        if not isinstance(fila, int) or not isinstance(col, int):
             return 0
         if not self.dentro_de_limites(fila, col): #si la celda no existe
             return 0
@@ -697,8 +714,6 @@ class Laberinto():
                 nuevos += [ele] #cualquier otro se queda
         self.elementos = nuevos #remplazamos la lista de elementos por la nueva
         return encontrado
-
-
 
 
 
@@ -841,7 +856,6 @@ class Escudo(Elemento):
         if not isinstance(jugador, Jugador):
             return False
         return jugador.agregar_escudo() #el jugador anota que tiene un escudo más
-
 
 
 
@@ -994,7 +1008,6 @@ class Jugador:  # el vigilante nocturno, guarda su estado
         return True
 
 
-
 class Partida:
     JUGANDO = "jugando"
     VICTORIA = "victoria"
@@ -1007,14 +1020,14 @@ class Partida:
         self.valido = True #bandera
         if not isinstance(laberinto, Laberinto): #pertenece a clase Laberinto?
             self.valido = False
-            laberinto = Laberinto
-        self._laberinto = laberinto
+            laberinto = Laberinto()
+        self.laberinto = laberinto
         self.jugador = Jugador(laberinto.inicio_jugador, laberinto.limite_movimientos)
         if not self.jugador.valido:
-            self.valida = False
+            self.valido = False
         self.estado = Partida.JUGANDO
-        self._mensaje = ""
-        self._movimientos_hechos = 0
+        self.mensaje = ""
+        self.movimientos_hechos = 0
 
     #E:cambio_fila y cambio_col, enteros (-1, 0 o 1)
     #S:True si el movimiento fue válido y se jugó el turno completo, False si no
@@ -1026,16 +1039,16 @@ class Partida:
             return False
         if self.estado != Partida.JUGANDO:
             return False
-        self._mensaje = "" #Se limpia para actualizar el mensaje
+        self.mensaje = "" #Se limpia para actualizar el mensaje
 
         anterior = [self.jugador.posicion[0], self.jugador.posicion[1]]
-        if not self.jugador.intentar_mover(self._laberinto, cambio_fila, cambio_col):
-            self._mensaje = self.jugador.mensaje
+        if not self.jugador.intentar_mover(self.laberinto, cambio_fila, cambio_col):
+            self.mensaje = self.jugador.mensaje
             return False
 
         self.jugador.gastar_movimiento()
-        self._movimientos_hechos += 1
-        self.jugador.recoger(self._laberinto)
+        self.movimientos_hechos += 1
+        self.jugador.recoger(self.laberinto)
         self.en_boveda()
         if self.estado != Partida.JUGANDO:
             return True
@@ -1050,7 +1063,7 @@ class Partida:
     #R:n/a
     def posiciones_ladrones(self):
         posiciones = []
-        for ladron in self._laberinto.ladrones:
+        for ladron in self.laberinto.ladrones:
             temp = [ladron.posicion[0], ladron.posicion[1]]
             posiciones += [temp]
         return posiciones
@@ -1059,10 +1072,10 @@ class Partida:
     #S:True, todos los ladrones ejecutan su turno en el orden de la matriz
     #R:n/a
     def turno_ladrones(self):
-        for ladron in self._laberinto.ladrones:
-            destino = ladron.proximo_movimiento(self._laberinto, self.jugador.posicion)
+        for ladron in self.laberinto.ladrones:
+            destino = ladron.proximo_movimiento(self.laberinto, self.jugador.posicion)
             if ladron.posicion_valida(destino):
-                if self._laberinto.es_pared(destino[0], destino[1]): #copio los valores de la lista destino
+                if not self.laberinto.es_pared(destino[0], destino[1]): #copio los valores de la lista destino
                     ladron.mover_a(destino)
         return True
 
@@ -1071,8 +1084,8 @@ class Partida:
     #R:n/a
     def piezas_pendientes(self):
         res = 0
-        for elem in self._laberinto.elementos:
-            if elem.requeridos():
+        for elem in self.laberinto.elementos:
+            if elem.requerido():
                 res += 1
         return res
     
@@ -1082,14 +1095,14 @@ class Partida:
     def en_boveda(self):
         fil = self.jugador.posicion[0]
         col = self.jugador.posicion[1]
-        if not self._laberinto.es_boveda(fil, col): #revisa que la posicion sea boveda
+        if not self.laberinto.es_boveda(fil, col): #revisa que la posicion sea boveda
             return False
         faltantes = self.piezas_pendientes()
         if faltantes == 0: #gano
             self.estado = Partida.VICTORIA
-            self._mensaje = "Laberinto superado!!"
+            self.mensaje = "Laberinto superado!!"
         else: #faltan objetos por recoger
-            self._mensaje = "Faltan: " + str(faltantes) +" piezas por recuperar"
+            self.mensaje = "Faltan: " + str(faltantes) +" piezas por recuperar"
         return True
 
     #E:posicion_anterior, pre_posicion (lista de posiciones de los ladrones antes de moverse)
@@ -1100,13 +1113,13 @@ class Partida:
             return False
         if len(posicion_anterior) != 2:
             return False
-        if len(pre_posicion) != len(self._laberinto.ladrones):
+        if len(pre_posicion) != len(self.laberinto.ladrones):
             return False
-        for i in range(len(self._laberinto.ladrones)):
-            ladron = self._laberinto.ladrones[i]
+        for i in range(len(self.laberinto.ladrones)):
+            ladron = self.laberinto.ladrones[i]
             if ladron.posicion == self.jugador.posicion:
                 return True
-            if ladron.posicion == posicion_anterior and pre_posicion[1] == self.jugador.posicion:
+            if ladron.posicion == posicion_anterior and pre_posicion[i] == self.jugador.posicion:
                 return True
         return False
 
@@ -1118,10 +1131,10 @@ class Partida:
             return False
         if self.jugador.usar_escudo(): #se consume el escudo
             self.jugador.volver_al_inicio()
-            self._mensaje = "Escudo roto, vuelves al inicio"
+            self.mensaje = "Escudo roto, vuelves al inicio"
         else: #no hay escudos
             self.estado = Partida.DERROTA
-            self._mensaje = "Atrapado, pierdes el nivel"
+            self.mensaje = "Atrapado, pierdes el nivel"
         return True
 
     #E:n/a
@@ -1132,7 +1145,7 @@ class Partida:
             return False
         if self.jugador.movimientos_restantes <= 0: #verifica que queden movimientos
             self.estado = Partida.DERROTA
-            self._mensaje = "Sin movimientos restantes, perdiste"
+            self.mensaje = "Sin movimientos restantes, perdiste"
             return True
         return False
 
@@ -1363,3 +1376,616 @@ class Marcas(Registros):
             else:
                 filas += [[nivel, 0, ""]]
         return filas
+
+
+class Pantalla(tk.Frame):
+    # Clase base de todas las pantallas.
+    #E: aplicacion, un objeto Aplicacion
+    #S: es el constructor, crea el marco de la pantalla y llama a construir()
+    #R: aplicacion debe ser una Aplicacion; si no, valida queda en False y no se construye nada
+    def __init__(self, aplicacion):
+        if not isinstance(aplicacion, Aplicacion):
+            super().__init__()
+            self.valido = False
+            self.aplicacion = aplicacion
+            return
+        super().__init__(aplicacion.root, bg=FONDO)
+        self.valido = True
+        self.aplicacion = aplicacion
+        self.construir()# contruye su propia widge
+
+    #E:n/a
+    #S:return True, crea los widgets de la pantalla
+    #R:la base no tiene widgets, cada hija lo redefine
+    def construir(self):
+        return True
+
+    #E: n/a
+    #S: return True, se ejecuta cada vez que la pantalla se muestra/ refresca la ventana
+    #R: la base no hace nada, cada hija lo redefine
+    def al_mostrar(self):
+        return True
+
+    #E: n/a
+    #S: True, se ejecuta justo antes de que la pantalla se oculte
+    #R: la base no hace nada, cada hija lo redefine
+    def al_ocultar(self):
+        return True
+
+    #E: padre (un widget), texto (str), tamano (int, tamaño de letra) y color (str)
+    #S: una etiqueta (Label) lista para ubicar con pack o grid
+    #R: si alguna entrada no es válida se usa un valor por defecto
+    def crear_etiqueta(self, padre, texto, tamano, color):
+        if not isinstance(padre, tk.Widget):
+            padre = self
+        if not isinstance(texto, str):
+            texto = ""
+        if not isinstance(tamano, int) or tamano <= 0:
+            tamano = 12
+        if not isinstance(color, str):
+            color = TEXTO
+        return tk.Label(padre, text=texto, font="Helvetica " + str(tamano), bg=padre.cget("bg"), fg=color)
+
+    #E: padre (un widget), texto (str) y comando (el método que se ejecuta al presionar)
+    #S: un botón (Button) con el estilo de la aplicación
+    #R: padre debe ser un widget y texto un str; si no, se usan valores por defecto
+    def crear_boton(self, padre, texto, comando):
+        if not isinstance(padre, tk.Widget):
+            padre = self
+        if not isinstance(texto, str):
+            texto = ""
+        return tk.Button(padre, text=texto, command=comando, font="Helvetica 13", width=24, pady=6,
+                         bg=BOTON, fg=TEXTO, activebackground=BOTON_ACTIVO,
+                         activeforeground=TEXTO, disabledforeground=DESHABILITADO,
+                         relief="flat", cursor="hand2")
+
+    #E: padre (un widget)
+    #S: el botón "Menú principal" que lleva al menú desde cualquier pantalla
+    #R: padre debe ser un widget
+    def crear_boton_menu(self, padre):
+        return self.crear_boton(padre, "Menú principal", self.aplicacion.ir_al_menu)
+
+
+class PantallaNombre(Pantalla):
+    # Primera pantalla: pide el nombre del jugador, con el que se guarda el progreso y las marcas
+
+    #E: n/a
+    #S: True, crea el título, la caja de texto y el botón
+    #R: n/a
+    def construir(self):
+        centro = tk.Frame(self, bg=FONDO)
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+        self.crear_etiqueta(centro, "NOCHE EN EL MUSEO", 30, DORADO).pack(pady=(0, 6))
+        self.crear_etiqueta(centro, "Vigilante nocturno", 14, TEXTO).pack(pady=(0, 30))
+        self.crear_etiqueta(centro, "¿Cómo te llamas?", 14, TEXTO).pack(pady=(0, 8))
+        self.entrada = tk.Entry(centro, font="Helvetica 16", justify="center", width=22)
+        self.entrada.pack(pady=(0, 10))
+        self.entrada.bind("<Return>", lambda evento: self.confirmar())
+        self.aviso = self.crear_etiqueta(centro, "", 11, ROJO)
+        self.aviso.pack(pady=(0, 10))
+        self.crear_boton(centro, "Entrar", self.confirmar).pack()
+        return True
+
+    #E: n/a
+    #S: True, limpia la caja de texto y deja el cursor en ella
+    #R: n/a
+    def al_mostrar(self):
+        self.entrada.delete(0, "end")
+        self.aviso.config(text="")
+        self.entrada.focus_set()
+        return True
+
+    #E: n/a
+    #S: True si el nombre fue aceptado y se pasó al menú, False si no
+    #R: el nombre no puede estar vacío ni contener ";"
+    def confirmar(self):
+        if not self.aplicacion.establecer_nombre(self.entrada.get()):
+            self.aviso.config(text="El nombre no puede estar vacío ni contener ';'")
+            return False
+        self.aplicacion.ir_al_menu()
+        return True
+
+
+class PantallaMenu(Pantalla):
+    # Menú principal
+
+    #E:n/a
+    #S:True, crea el título y los botones del menú
+    #R:n/a
+    def construir(self):
+        self.siguiente = 1  #nivel al que lleva el botón "Continuar"
+        centro = tk.Frame(self, bg=FONDO)
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+        self.crear_etiqueta(centro, "NOCHE EN EL MUSEO", 30, DORADO).pack(pady=(0, 6))
+        self.etiqueta_jugador = self.crear_etiqueta(centro, "", 13, TEXTO)
+        self.etiqueta_jugador.pack(pady=(0, 24))
+        self.boton_continuar = self.crear_boton(centro, "Jugar", self.continuar)
+        self.boton_continuar.pack(pady=5)
+        self.crear_boton(centro, "Seleccionar nivel", self.ir_a_niveles).pack(pady=5)
+        self.crear_boton(centro, "Mejores marcas", self.ir_a_marcas).pack(pady=5)
+        self.crear_boton(centro, "Cambiar jugador", self.cambiar_jugador).pack(pady=5)
+        self.crear_boton(centro, "Salir", self.aplicacion.salir).pack(pady=5)
+        return True
+
+    #E:n/a
+    #S:True, muestra el jugador actual y calcula a qué nivel lleva "Continuar"
+    #R:n/a
+    def al_mostrar(self):
+        superado = self.aplicacion.progreso.nivel_superado(self.aplicacion.nombre)
+        self.siguiente = superado + 1
+        if self.siguiente > Aplicacion.NIVELES: #si ya supero todos: repite el ultimo
+            self.siguiente = Aplicacion.NIVELES
+        self.etiqueta_jugador.config(text="Jugador: " + self.aplicacion.nombre)
+        if superado == 0:
+            self.boton_continuar.config(text="Jugar (nivel 1)")
+        else:
+            self.boton_continuar.config(text="Continuar (nivel " + str(self.siguiente) + ")")
+        return True
+
+    #E:n/a
+    #S:True si el nivel arrancó, False si no
+    #R:n/a
+    def continuar(self):
+        return self.aplicacion.iniciar_nivel(self.siguiente)
+
+    #E:n/a
+    #S:True, muestra la pantalla de selección de nivel
+    #R:n/a
+    def ir_a_niveles(self):
+        self.aplicacion.mostrar(self.aplicacion.pantalla_niveles)
+        return True
+
+    #E:n/a
+    #S:True, muestra la pantalla de mejores marcas
+    #R:n/a
+    def ir_a_marcas(self):
+        self.aplicacion.mostrar(self.aplicacion.pantalla_marcas)
+        return True
+
+    #E:n/a
+    #S:True, vuelve a la pantalla que pide el nombre
+    #R:n/a
+    def cambiar_jugador(self):
+        self.aplicacion.mostrar(self.aplicacion.pantalla_nombre)
+        return True
+
+
+class PantallaNiveles(Pantalla):
+    #Selección de nivel se encarga solo de habilitar los ya superados y el siguiente
+    #E:n/a
+    #S:True, crea un botón por cada nivel
+    #R:n/a
+    def construir(self):
+        centro = tk.Frame(self, bg=FONDO)
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+        self.crear_etiqueta(centro, "SELECCIÓN DE NIVEL", 26, DORADO).pack(pady=(0, 6))
+        self.etiqueta_progreso = self.crear_etiqueta(centro, "", 12, TEXTO)
+        self.etiqueta_progreso.pack(pady=(0, 20))
+        self.botones = []
+        for numero in range(1, Aplicacion.NIVELES + 1):
+            boton = self.crear_boton(centro, "Nivel " + str(numero), lambda n=numero: self.elegir(n))
+            boton.pack(pady=5)
+            self.botones += [boton]                 # concatenación en lugar de append()
+        self.crear_boton_menu(centro).pack(pady=(20, 0))
+        return True
+
+    #E:n/a
+    #S:True, habilita o bloquea cada botón según el progreso del jugador
+    #R:n/a
+    def al_mostrar(self):
+        superado = self.aplicacion.progreso.nivel_superado(self.aplicacion.nombre)
+        self.etiqueta_progreso.config(text="Niveles superados: " + str(superado) + " de " + str(Aplicacion.NIVELES))
+        for i in range(len(self.botones)):
+            if i + 1 <= superado + 1:
+                self.botones[i].config(state="normal")
+            else:
+                self.botones[i].config(state="disabled")
+        return True
+
+    #E:numero, el número de nivel elegido
+    #S:True si el nivel arrancó, False si no
+    #R:numero debe ser un entero entre 1 y la cantidad de niveles
+    def elegir(self, numero):
+        return self.aplicacion.iniciar_nivel(numero)
+
+
+class Tablero(tk.Frame):
+    #Cuadrícula de Labels, una por celda. Solo sabe dibujar
+    #E:padre (widget donde se ubica), filas, columnas y fuente (tamaño de letra), todos enteros positivos
+    #S:es el constructor, crea una Label por cada celda
+    #R:las entradas deben cumplir lo indicado; si no, valido queda en False y no se crea nada
+    def __init__(self, padre, filas, columnas, fuente):
+        if not isinstance(padre, tk.Widget) or not isinstance(filas, int) or not isinstance(columnas, int) \
+                or not isinstance(fuente, int) or filas <= 0 or columnas <= 0 or fuente <= 0:
+            super().__init__()
+            self.valido = False
+            self.celdas = []
+            return
+        super().__init__(padre, bg=LINEA)
+        self.valido = True
+        self.celdas = []  #matriz de Labels
+        for i in range(filas):
+            fila = []
+            for j in range(columnas):
+                celda = tk.Label(self, text="", width=2, height=1, font="Helvetica " + str(fuente) + " bold",
+                                 bg=PISO, fg="white")
+                celda.grid(row=i, column=j, padx=1, pady=1)
+                fila += [celda]
+            self.celdas += [fila]
+
+    #E:fila, col, texto, fondo y color_texto
+    #S:True si pintó la celda, False si la celda no existe o algún dato no es válido
+    #R:fila y col deben estar dentro del tablero
+    def pintar(self, fila, col, texto, fondo, color_texto):
+        if not isinstance(fila, int) or not isinstance(col, int):
+            return False
+        if not isinstance(texto, str) or not isinstance(fondo, str) or not isinstance(color_texto, str):
+            return False
+        if fila < 0 or fila >= len(self.celdas) or col < 0 or col >= len(self.celdas[0]):
+            return False
+        self.celdas[fila][col].config(text=texto, bg=fondo, fg=color_texto)
+        return True
+
+    #E:laberinto (un Laberinto) y jugador (un Jugador)
+    #S:True si dibujó el estado actual, False si las entradas no son válidas
+    #R:el tablero debe tener el mismo tamaño que la matriz del laberinto
+    def dibujar(self, laberinto, jugador):
+        if not self.valido:
+            return False
+        if not isinstance(laberinto, Laberinto) or not isinstance(jugador, Jugador):
+            return False
+        # se dibuja primer for , segundo los elementos, tercer for los ladrones y por ultimo el jugador
+        for i in range(len(laberinto.matriz)):
+            for j in range(len(laberinto.matriz[0])):
+                if laberinto.es_pared(i, j):
+                    self.pintar(i, j, "", PARED, PARED)
+                elif laberinto.es_boveda(i, j):
+                    self.pintar(i, j, "S", BOVEDA, "white")
+                elif laberinto.es_vitrina_cerrada(i, j):
+                    self.pintar(i, j, laberinto.consultar_celda(i, j), VITRINA, "white") #se utiliza consultar_celda
+                else:
+                    self.pintar(i, j, "", PISO, PISO)
+        for elemento in laberinto.elementos:
+            self.pintar(elemento.posicion[0], elemento.posicion[1], elemento.simbolo, elemento.COLOR, "white")
+        for ladron in laberinto.ladrones:
+            self.pintar(ladron.posicion[0], ladron.posicion[1], ladron.simbolo, ladron.COLOR, "white")
+        self.pintar(jugador.posicion[0], jugador.posicion[1], "J", JUGADOR, "black")
+        return True
+
+
+class PantallaJuego(Pantalla):
+    #Pantalla de juego: muestra el tablero y el estado, y le pasa las teclas a la Partida
+    #E:n/a
+    #S:True, crea el encabezado, la zona del tablero, el panel de estado y los botones
+    #R:n/a
+    def construir(self):
+        self.tablero = False  #se crea en al_mostrar, porque en teoria cada nivel tiene su tamaño
+        self.etiqueta_nivel = self.crear_etiqueta(self, "", 18, DORADO)
+        self.etiqueta_nivel.pack(pady=(14, 6))
+        self.zona_tablero = tk.Frame(self, bg=FONDO)
+        self.zona_tablero.pack(pady=4)
+
+        panel = tk.Frame(self, bg=PANEL)
+        panel.pack(pady=10, ipadx=10, ipady=6)
+        self.info_movimientos = self.crear_etiqueta(panel, "", 12, TEXTO)
+        self.info_movimientos.grid(row=0, column=0, padx=14)
+        self.info_piezas = self.crear_etiqueta(panel, "", 12, TEXTO)
+        self.info_piezas.grid(row=0, column=1, padx=14)
+        self.info_llaves = self.crear_etiqueta(panel, "", 12, TEXTO)
+        self.info_llaves.grid(row=0, column=2, padx=14)
+        self.info_escudos = self.crear_etiqueta(panel, "", 12, TEXTO)
+        self.info_escudos.grid(row=0, column=3, padx=14)
+
+        self.etiqueta_mensaje = self.crear_etiqueta(self, "", 13, DORADO)
+        self.etiqueta_mensaje.pack(pady=4)
+
+        self.zona_final = tk.Frame(self, bg=FONDO) #se muestraresultado final
+        self.zona_final.pack()
+        self.panel_final = tk.Frame(self.zona_final, bg=FONDO)
+        self.etiqueta_final = self.crear_etiqueta(self.panel_final, "", 16, TEXTO)
+        self.etiqueta_final.pack(pady=(0, 6))
+        self.botones_final = tk.Frame(self.panel_final, bg=FONDO)
+        self.botones_final.pack()
+        self.boton_reintentar = self.crear_boton(self.botones_final, "Reintentar", self.reiniciar)
+        self.boton_siguiente = self.crear_boton(self.botones_final, "Siguiente nivel", self.siguiente_nivel)
+
+        inferior = tk.Frame(self, bg=FONDO)
+        inferior.pack(side="bottom", pady=12)
+        self.crear_etiqueta(inferior, "Flechas: mover", 10, DESHABILITADO).pack(pady=(0, 6))
+        self.crear_boton(inferior, "Reiniciar nivel", self.reiniciar).pack(side="left", padx=6)
+        self.crear_boton_menu(inferior).pack(side="left", padx=6)
+        return True
+
+    #E:n/a
+    #S:True si la pantalla quedó lista para jugar, False si no hay una partida activa
+    #R:aplicacion.partida debe ser una Partida
+    def al_mostrar(self):
+        partida = self.aplicacion.partida
+        if not isinstance(partida, Partida):
+            return False
+        self.ocultar_final()
+        if isinstance(self.tablero, Tablero):#el tablero del nivel anterior se descarta
+            self.tablero.destroy()
+        filas = len(partida.laberinto.matriz)
+        columnas = len(partida.laberinto.matriz[0])
+        fuente = 16
+        if columnas > 22 or filas > 14: #si el nivel es muy grande se reduce las letras
+            fuente = 12
+        if columnas > 30 or filas > 20:
+            fuente = 9
+        self.tablero = Tablero(self.zona_tablero, filas, columnas, fuente)
+        self.tablero.pack()
+        self.etiqueta_nivel.config(text="Nivel " + str(self.aplicacion.nivel_actual) + ": " + partida.laberinto.titulo)
+        self.actualizar()
+        self.activar_teclado()
+        return True
+
+    #E:n/a
+    #S:True, desactiva las teclas al salir de la pantalla
+    #R:n/a
+    def al_ocultar(self):
+        self.desactivar_teclado()
+        return True
+
+    #E:n/a
+    #S:True, asocia las flechas con los movimientos del jugador
+    #R:n/a
+    def activar_teclado(self):
+        root = self.aplicacion.root
+        root.bind("<Up>", lambda evento: self.mover(-1, 0))
+        root.bind("<Down>", lambda evento: self.mover(1, 0))
+        root.bind("<Left>", lambda evento: self.mover(0, -1))
+        root.bind("<Right>", lambda evento: self.mover(0, 1))
+        return True
+
+    #E:n/a
+    #S:True, libera las flechas para que no actúen en otras pantallas
+    #R:n/a
+    def desactivar_teclado(self):
+        root = self.aplicacion.root
+        root.unbind("<Up>")
+        root.unbind("<Down>")
+        root.unbind("<Left>")
+        root.unbind("<Right>")
+        return True
+
+    #E:cambio_fila y cambio_col, enteros (-1, 0 o 1)
+    #S:True si se le pasó el movimiento a la partida, False si no hay partida activa o ya terminó
+    #R:la partida debe estar en juego
+    def mover(self, cambio_fila, cambio_col):
+        partida = self.aplicacion.partida
+        if not isinstance(partida, Partida) or partida.terminado():
+            return False
+        partida.jugar_turno(cambio_fila, cambio_col) #llamo el turno
+        self.actualizar()
+        if partida.terminado():
+            self.finalizar()
+        return True
+
+    #E:n/a
+    #S:True si redibujó el tablero y el panel de estado, False si no hay partida activa
+    #R:aplicacion.partida debe ser una Partida
+    def actualizar(self):
+        partida = self.aplicacion.partida
+        if not isinstance(partida, Partida):
+            return False
+        jugador = partida.jugador
+        self.tablero.dibujar(partida.laberinto, jugador)
+        self.info_movimientos.config(text="Movimientos: " + str(jugador.movimientos_restantes))
+        if jugador.movimientos_restantes <= 5: #vuelves el boton rojo para mas drama al quedar pocos mov
+            self.info_movimientos.config(fg=ROJO)
+        else:
+            self.info_movimientos.config(fg=TEXTO)
+        self.info_piezas.config(text="Piezas: " + str(jugador.piezas) + " (faltan " + str(partida.piezas_pendientes()) + ")")
+        llaves = ""
+        for numero in jugador.inventario:
+            llaves += str(numero) + " "
+        if llaves == "":
+            llaves = "ninguna"
+        self.info_llaves.config(text="Llaves: " + llaves)
+        self.info_escudos.config(text="Escudos: " + str(jugador.escudos))
+        self.etiqueta_mensaje.config(text=partida.mensaje)
+        return True
+
+    #E:n/a
+    #S:True, bloquea el teclado, registra el resultado si ganó y muestra el panel final
+    #R:la partida debe haber terminado
+    def finalizar(self):
+        partida = self.aplicacion.partida
+        if not isinstance(partida, Partida) or not partida.terminado():
+            return False
+        self.desactivar_teclado()
+        if partida.gano():
+            es_record = self.aplicacion.registrar_resultado()
+            texto = "¡Nivel superado en " + str(partida.movimientos_hechos) + " movimientos!"
+            if es_record:
+                texto += "\n¡Nueva mejor marca!"
+            hay_siguiente = self.aplicacion.nivel_actual < Aplicacion.NIVELES
+            self.mostrar_final(texto, VERDE, hay_siguiente)
+        else:
+            self.mostrar_final(partida.mensaje, ROJO, False)
+        return True
+
+    #E:texto, color y hay_siguiente
+    #S:True si mostró el panel final, False si alguna entrada no es válida
+    #R:texto y color deben ser str, hay_siguiente un bool
+    def mostrar_final(self, texto, color, hay_siguiente):
+        if not isinstance(texto, str) or not isinstance(color, str) or not isinstance(hay_siguiente, bool):
+            return False
+        self.etiqueta_final.config(text=texto, fg=color)
+        self.boton_reintentar.pack_forget()
+        self.boton_siguiente.pack_forget()
+        self.boton_reintentar.pack(side="left", padx=6)
+        if hay_siguiente:
+            self.boton_siguiente.pack(side="left", padx=6)
+        self.panel_final.pack(pady=6)
+        return True
+
+    #E:n/a
+    #S:True, esconde el panel final
+    #R:n/a
+    def ocultar_final(self):
+        self.panel_final.pack_forget()
+        return True
+
+    #E:n/a
+    #S:True si el nivel arrancó de nuevo, False si no
+    #R:debe haber un nivel en curso
+    def reiniciar(self):
+        return self.aplicacion.iniciar_nivel(self.aplicacion.nivel_actual)
+
+    #E:n/a
+    #S:True si arrancó el siguiente nivel, False si no
+    #R:debe haber un nivel en curso
+    def siguiente_nivel(self):
+        return self.aplicacion.iniciar_nivel(self.aplicacion.nivel_actual + 1)
+
+
+class PantallaMarcas(Pantalla):
+    #E:n/a
+    #S:True, crea el título, el cuadro de la tabla y el botón del menú
+    #R:n/a
+    def construir(self):
+        centro = tk.Frame(self, bg=FONDO)
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+        self.crear_etiqueta(centro, "MEJORES MARCAS", 26, DORADO).pack(pady=(0, 20))
+        self.cuadro = tk.Frame(centro, bg=PANEL)
+        self.cuadro.pack(ipadx=16, ipady=10)
+        self.crear_boton_menu(centro).pack(pady=(24, 0))
+        return True
+
+    #E:n/a
+    #S:True, vuelve a dibujar la tabla con las marcas actuales
+    #R:n/a
+    def al_mostrar(self):
+        for hijo in self.cuadro.winfo_children(): #asegurarse de borrar antes de actualizar
+            hijo.destroy()
+        self.crear_etiqueta(self.cuadro, "Nivel", 13, DORADO).grid(row=0, column=0, padx=18, pady=6)
+        self.crear_etiqueta(self.cuadro, "Movimientos", 13, DORADO).grid(row=0, column=1, padx=18, pady=6)
+        self.crear_etiqueta(self.cuadro, "Jugador", 13, DORADO).grid(row=0, column=2, padx=18, pady=6)
+        fila = 1
+        for marca in self.aplicacion.marcas.tabla(Aplicacion.NIVELES):
+            movimientos = "—"
+            nombre = "—"
+            if marca[1] > 0: #0 significa que nadie ha superado ese nivel
+                movimientos = str(marca[1])
+                nombre = marca[2]
+            self.crear_etiqueta(self.cuadro, str(marca[0]), 13, TEXTO).grid(row=fila, column=0, padx=18, pady=4)
+            self.crear_etiqueta(self.cuadro, movimientos, 13, TEXTO).grid(row=fila, column=1, padx=18, pady=4)
+            self.crear_etiqueta(self.cuadro, nombre, 13, TEXTO).grid(row=fila, column=2, padx=18, pady=4)
+            fila += 1
+        return True
+
+
+class Aplicacion():
+    # Coordina las pantallas y guarda lo que comparten: jugador, progreso, marcas y partida actual
+    NIVELES = 3 #cantidad maxima de niveles
+
+    #E:n/a
+    #S:es el constructor, crea la ventana, carga progreso y marcas, y crea todas las pantallas
+    #R:n/a
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.title("Laberinto: Noche en el museo")
+        self.root.configure(bg=FONDO)
+        self.root.geometry("860x700")
+        self.progreso = Progreso()
+        self.progreso.cargar() #si el archivo no existe, se crea vacío
+        self.marcas = Marcas()
+        self.marcas.cargar()
+        self.nombre = "" #jugador actual
+        self.partida = False #partida en curso
+        self.nivel_actual = 0
+        self.actual = False #pantalla que se está mostrando
+        self.pantalla_nombre = PantallaNombre(self)
+        self.pantalla_menu = PantallaMenu(self)
+        self.pantalla_niveles = PantallaNiveles(self)
+        self.pantalla_juego = PantallaJuego(self)
+        self.pantalla_marcas = PantallaMarcas(self)
+
+    #E:n/a
+    #S:True al cerrar la ventana, muestra la pantalla del nombre y arranca el ciclo de tkinter
+    #R:n/a
+    def iniciar(self):
+        self.mostrar(self.pantalla_nombre)
+        self.root.mainloop()
+        return True
+
+    #E:pantalla, un objeto Pantalla
+    #S:True si la mostró, False si no es una Pantalla
+    #R:pantalla debe ser una Pantalla
+    def mostrar(self, pantalla):
+        if not isinstance(pantalla, Pantalla):
+            return False
+        if isinstance(self.actual, Pantalla):
+            self.actual.al_ocultar()
+            self.actual.pack_forget()
+        self.actual = pantalla
+        pantalla.pack(fill="both", expand=True)
+        pantalla.al_mostrar()
+        return True
+
+    #E:n/a
+    #S:True, muestra el menú (o la pantalla del nombre si todavía no hay jugador)
+    #R:n/a
+    def ir_al_menu(self):
+        if self.nombre == "":
+            return self.mostrar(self.pantalla_nombre)
+        return self.mostrar(self.pantalla_menu)
+
+    #E:texto, el nombre escrito por el jugador
+    #S:True si el nombre es válido y quedó guardado, False si no
+    #R:texto debe ser un str; sin espacios en los extremos, no vacío y sin ";"
+    def establecer_nombre(self, texto):
+        if not isinstance(texto, str):
+            return False
+        limpio = texto.strip()
+        if not self.progreso.es_nombre_valido(limpio):
+            return False
+        self.nombre = limpio
+        return True
+
+    #E:numero, el número del nivel que se quiere jugar
+    #S:True si cargó el nivel y arrancó la partida, False si no (y se avisa el motivo)
+    #R:numero entre 1 y NIVELES, y el nivel debe estar desbloqueado
+    def iniciar_nivel(self, numero):
+        if not isinstance(numero, int) or numero < 1 or numero > Aplicacion.NIVELES:
+            return False
+        if numero > self.progreso.nivel_superado(self.nombre) + 1:
+            messagebox.showinfo("Nivel bloqueado", "Primero debes superar el nivel anterior.")
+            return False
+        archivo = "nivel" + str(numero) + ".txt"
+        laberinto = Laberinto()
+        laberinto.error = "El archivo no cumple con el formato esperado." #motivo por defect
+        if not laberinto.cargar_mapa(archivo):
+            messagebox.showerror("Nivel no válido", "No se pudo cargar " + archivo + ":\n" + laberinto.error)
+            return False
+        partida = Partida(laberinto)
+        if not partida.valido:
+            messagebox.showerror("Nivel no válido", "No se pudo crear la partida de " + archivo)
+            return False
+        self.partida = partida
+        self.nivel_actual = numero
+        return self.mostrar(self.pantalla_juego)
+
+    #E:n/a
+    #S:True si la partida ganada fue un récord nuevo, False si no lo fue o no hay victoria
+    #R:aplicacion.partida debe ser una Partida ganada
+    def registrar_resultado(self):
+        if not isinstance(self.partida, Partida) or not self.partida.gano():
+            return False
+        self.progreso.registrar(self.nombre, self.nivel_actual)
+        return self.marcas.registrar(self.nivel_actual, self.partida.movimientos_hechos, self.nombre)
+
+    #E:n/a
+    #S:True, cierra la ventana
+    #R:n/a
+    def salir(self):
+        self.root.destroy()
+        return True
+
+
+#Punto de entrada: crea la aplicación y la ejecuta. Va al final del archivo principal.
+#ya jefe dejeme dormir
+if __name__ == "__main__":
+    Aplicacion().iniciar()
